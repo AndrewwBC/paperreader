@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Icon'
 import styles from './SharingPanel.module.css'
 
 async function sharingRequest(path, method = 'GET', body) {
@@ -19,7 +20,7 @@ function Dialog({ title, onClose, children, busy = false }) {
     return () => dialog.close()
   }, [])
   return <dialog ref={ref} className={styles.dialog} aria-labelledby="sharing-title" onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
-    <header className={styles.header}><h2 id="sharing-title">{title}</h2><button type="button" onClick={onClose} disabled={busy} aria-label="Fechar">×</button></header>
+    <header className={styles.header}><h2 id="sharing-title">{title}</h2><button type="button" onClick={onClose} disabled={busy} aria-label="Fechar" title="Fechar"><Icon name="close" /></button></header>
     <div className={styles.body}>{children}</div>
   </dialog>
 }

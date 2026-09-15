@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Icon'
 import { EmailVerification, EmailStatus } from './EmailVerification'
 import { BackupPanel } from './BackupPanel'
 import { PasswordRecovery } from './PasswordRecovery'
@@ -80,7 +81,7 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
             </div>
           </div>
           <button className={styles.iconButton} type="button" onClick={onClose} title="Fechar" aria-label="Fechar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12"/>
             </svg>
           </button>
@@ -279,7 +280,7 @@ export function AuthGate({ children }) {
   if (loading) {
     return (
       <div className={styles.loading}>
-        <span className={styles.mark} aria-hidden="true">&#9964;</span>
+        <span className={styles.mark}><Icon name="library" size={22} /></span>
         <span>Carregando biblioteca...</span>
       </div>
     )
@@ -309,7 +310,7 @@ export function AuthGate({ children }) {
   return (
     <main className={styles.page}>
       <header className={styles.brand}>
-        <span className={styles.mark} aria-hidden="true">&#9964;</span>
+        <span className={styles.mark}><Icon name="library" size={22} /></span>
         <div>
           <strong>Paper Vault</strong>
           <span>Biblioteca de pesquisa</span>

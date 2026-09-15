@@ -1,6 +1,7 @@
 import { navigationHref, followLink } from '../hooks/useNavigation'
 import { useEffect, useState } from 'react'
 import styles from './MetadataPanel.module.css'
+import { Icon } from './Icon'
 
 const TASKS = ['', 'ABSA', 'SSA', 'DA']
 const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink']
@@ -23,7 +24,7 @@ function TagInput({ value, onChange, placeholder, colorClass }) {
         {value.map((tag, i) => (
           <span key={i} className={`${styles.tag} ${colorClass ? styles[colorClass] : ''}`}>
             {typeof tag === 'string' ? tag : tag?.name ?? JSON.stringify(tag)}
-            <button onClick={() => onChange(value.filter((_, j) => j !== i))}>×</button>
+            <button onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Remover" title="Remover"><Icon name="close" size={13} /></button>
           </span>
         ))}
       </div>
@@ -60,7 +61,7 @@ function MetricRow({ metric, onUpdate, onDelete }) {
         onChange={e => onUpdate({ ...metric, dataset: e.target.value })}
         placeholder="Dataset"
       />
-      <button className={styles.metricDelete} onClick={onDelete}>×</button>
+      <button className={styles.metricDelete} onClick={onDelete} aria-label="Remover" title="Remover"><Icon name="close" size={13} /></button>
     </div>
   )
 }
@@ -83,7 +84,7 @@ function LinkRow({ link, onUpdate, onDelete }) {
         onChange={e => onUpdate({ ...link, url: e.target.value })}
         placeholder="URL"
       />
-      <button className={styles.metricDelete} onClick={onDelete}>×</button>
+      <button className={styles.metricDelete} onClick={onDelete} aria-label="Remover" title="Remover"><Icon name="close" size={13} /></button>
     </div>
   )
 }
@@ -230,7 +231,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
         className={`${styles.citedToggle} ${meta.cited ? styles.citedToggleActive : ''}`}
         onClick={() => set('cited', !meta.cited)}
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill={meta.cited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={meta.cited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
         {meta.cited ? 'Citado' : 'Marcar como citado'}
@@ -242,7 +243,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             className={[styles.tab, tab === "reading" ? styles.tabActive : ""].join(" ")}
             onClick={() => setTab("reading")}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
             </svg>
             Leitura
@@ -251,7 +252,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             className={[styles.tab, tab === "highlights" ? styles.tabActive : ""].join(" ")}
             onClick={openHighlights}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-7.5 7.5L4.5 9.5 12 2z"/>
             </svg>
             Trechos
@@ -261,7 +262,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             className={[styles.tab, tab === "form" ? styles.tabActive : ""].join(" ")}
             onClick={() => setTab("form")}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
               <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
             </svg>
@@ -271,7 +272,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             className={[styles.tab, tab === "json" ? styles.tabActive : ""].join(" ")}
             onClick={openJson}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>
             </svg>
             JSON
@@ -280,7 +281,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             className={[styles.tab, tab === "cite" ? styles.tabActive : ""].join(" ")}
             onClick={() => setTab("cite")}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/>
               <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>
             </svg>
@@ -343,7 +344,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                 title="Trecho anterior"
                 aria-label="Trecho anterior"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="15 18 9 12 15 6"/>
                 </svg>
               </button>
@@ -354,7 +355,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                 title="Próximo trecho"
                 aria-label="Próximo trecho"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="9 18 15 12 9 6"/>
                 </svg>
               </button>
@@ -394,7 +395,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                     title="Remover trecho marcado"
                     aria-label="Remover trecho marcado"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                     </svg>
                   </button>
@@ -460,7 +461,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
             </svg>
             Identification
@@ -510,7 +511,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
             </svg>
             Research
@@ -545,7 +546,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
               <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
             </svg>
@@ -564,7 +565,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
             Results
@@ -589,7 +590,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
               <line x1="7" y1="7" x2="7.01" y2="7"/>
             </svg>
@@ -614,7 +615,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
             </svg>
@@ -635,7 +636,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
             Notes

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Icon } from "./Icon"
 import styles from "./Sidebar.module.css"
 
 export function Sidebar({
@@ -27,17 +28,14 @@ export function Sidebar({
     <aside className={styles.sidebar}>
       <div className={styles.header}>
         <button className={styles.logo} onClick={onHome} title="Home">
-          <span className={styles.logoIcon}>&#9964;</span>
+          <span className={styles.logoIcon}><Icon name="library" size={20} /></span>
           <div>
             <span className={styles.logoTitle}>Paper Vault</span>
             <span className={styles.logoSub}>Home</span>
           </div>
         </button>
         <button className={styles.addBtn} onClick={onAdd} title="Adicionar PDFs" disabled={isHome || !canEdit}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/>
-            <line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
+          <Icon name="plus" />
         </button>
       </div>
 
@@ -49,10 +47,7 @@ export function Sidebar({
             onClick={() => setCreatingStudy(true)}
             title="Novo estudo"
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/>
-              <line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
+            <Icon name="plus" size={14} />
           </button>
         </div>
 

@@ -1045,3 +1045,6 @@
 :global([data-theme="dark"]) .migrateDismiss { border-color: var(--border-light); color: var(--text-muted); opacity: 1; }
 
 .accessLabel { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+
+.emptyIcon { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--accent-dim); color: var(--accent); }
+.secondaryBtn { display: inline-flex; align-items: center; gap: 7px; }

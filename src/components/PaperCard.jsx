@@ -31,7 +31,7 @@ export function PaperCard({ paper, onClick, onToggleCited, onEdit, onDelete, rea
         disabled={readOnly}
         title={meta.cited ? 'Remover citação' : 'Marcar como citado'}
       >
-        <svg width="12" height="12" viewBox="0 0 24 24" fill={meta.cited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill={meta.cited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
         {meta.cited ? 'Citado' : 'Citar'}
@@ -40,7 +40,7 @@ export function PaperCard({ paper, onClick, onToggleCited, onEdit, onDelete, rea
       {/* Header strip */}
       <div className={styles.header}>
         <div className={styles.pdfIcon}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
             <polyline points="14 2 14 8 20 8"/>
             <line x1="16" y1="13" x2="8" y2="13"/>
@@ -134,7 +134,7 @@ export function PaperCard({ paper, onClick, onToggleCited, onEdit, onDelete, rea
             onClick={e => { e.stopPropagation(); onEdit() }}
             title="Editar paper"
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
             </svg>
           </button>
@@ -143,7 +143,7 @@ export function PaperCard({ paper, onClick, onToggleCited, onEdit, onDelete, rea
             onClick={e => { e.stopPropagation(); onDelete() }}
             title="Excluir paper"
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
             </svg>
           </button>

@@ -408,3 +408,5 @@
 .addBtn, .smallIconBtn { min-width: 36px; min-height: 36px; border-radius: 8px; }
 .studyItem { min-height: 44px; }
 .studyForm button { min-height: 40px; }
+
+.logoIcon { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border-radius: 8px; background: var(--accent-dim); color: var(--accent); }

@@ -7,6 +7,7 @@ import { MetadataPanel } from './components/MetadataPanel'
 import { SharingPanel, InvitationPanel } from './components/SharingPanel'
 import { DropZone } from './components/DropZone'
 import styles from './App.module.css'
+import { Icon } from './components/Icon'
 import { useNavigation, navigationHref, followLink } from './hooks/useNavigation'
 
 export default function App({ user, onOpenAccount }) {
@@ -212,7 +213,7 @@ export default function App({ user, onOpenAccount }) {
         {/* Migration banner */}
         {migrationCount > 0 && (
           <div className={styles.migrationBanner}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
             {migrating ? (
@@ -236,7 +237,7 @@ export default function App({ user, onOpenAccount }) {
         {/* Top bar */}
         <div className={styles.topbar}>
           <button className={styles.toggleBtn} onClick={() => setShowSidebar(v => !v)} title={showSidebar ? 'Recolher menu' : 'Abrir menu'} aria-label={showSidebar ? 'Recolher menu' : 'Abrir menu'} aria-expanded={showSidebar}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               {showSidebar
                 ? <><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></>
                 : <><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="13 8 17 12 13 16"/></>
@@ -248,7 +249,7 @@ export default function App({ user, onOpenAccount }) {
             onClick={handleHome}
             title="Home"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 10.5 12 3l9 7.5"/>
               <path d="M5 10v10h14V10"/>
               <path d="M9 20v-6h6v6"/>
@@ -261,7 +262,7 @@ export default function App({ user, onOpenAccount }) {
               onClick={() => selectedStudy && navigate({ studyId: activeStudyId, paperId: selectedId, view: 'cards' })}
               disabled={!selectedStudy}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
                 <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
               </svg>
@@ -272,7 +273,7 @@ export default function App({ user, onOpenAccount }) {
               onClick={() => selectedPaper && navigate({ studyId: activeStudyId, paperId: selectedId })}
               disabled={!selectedPaper}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                 <polyline points="14 2 14 8 20 8"/>
               </svg>
@@ -281,7 +282,7 @@ export default function App({ user, onOpenAccount }) {
           </div>
           {!loading && !loadError && !missingResource && view === 'editor' && selectedPaper && (
             <button className={styles.toggleBtn} onClick={() => setShowPanel(v => !v)} title={showPanel ? 'Recolher painel de leitura' : 'Abrir painel de leitura'} aria-label={showPanel ? 'Recolher painel de leitura' : 'Abrir painel de leitura'} aria-expanded={showPanel}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 {showPanel
                   ? <><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></>
                   : <><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/><polyline points="11 8 7 12 11 16"/></>
@@ -289,29 +290,27 @@ export default function App({ user, onOpenAccount }) {
               </svg>
             </button>
           )}
-          <button className={styles.toggleBtn} onClick={() => setDark(v => !v)} title="Toggle theme">
+          <button className={styles.toggleBtn} onClick={() => setDark(v => !v)} title={dark ? "Usar tema claro" : "Usar tema escuro"} aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}>
             {dark ? (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
               </svg>
             ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
               </svg>
             )}
           </button>
-          {selectedStudy?.isOwner && <button className={styles.secondaryBtn} onClick={() => setSharingStudy(selectedStudy)}>Compartilhar</button>}
+          {selectedStudy?.isOwner && <button className={styles.secondaryBtn} onClick={() => setSharingStudy(selectedStudy)}><Icon name="share" /> Compartilhar</button>}
           {selectedStudy && !canEdit && <span className={styles.accessLabel}>Somente leitura</span>}
           <button className={styles.newBtn} disabled={view !== 'home' && !canEdit} onClick={() => view === 'home' ? openCreateStudy() : openUpload()}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-            </svg>
+            <Icon name="plus" />
             {view === 'home' ? 'Novo estudo' : 'Adicionar PDFs'}
           </button>
           <button className={styles.userAccount} type="button" onClick={onOpenAccount} title="Gerenciar conta">
             <span className={styles.userAvatar}>{user.name.trim().charAt(0).toUpperCase()}</span>
             <span className={styles.userName}>{user.name}</span>
-            <svg className={styles.accountChevron} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg className={styles.accountChevron} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m9 18 6-6-6-6"/>
             </svg>
           </button>
@@ -353,7 +352,7 @@ export default function App({ user, onOpenAccount }) {
                           onClick={e => openEditStudy(study, e)}
                           title="Editar estudo"
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
                           </svg>
                         </button>
@@ -362,7 +361,7 @@ export default function App({ user, onOpenAccount }) {
                           onClick={e => requestDeleteStudy(study, e)}
                           title="Excluir estudo"
                         >
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                             <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>
                           </svg>
                         </button>
@@ -374,7 +373,7 @@ export default function App({ user, onOpenAccount }) {
                     </div>
                     <div className={styles.studyCardFooter}>
                       <span>Criado em {new Intl.DateTimeFormat('pt-BR').format(new Date(study.createdAt))}</span>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
                       </svg>
                     </div>
@@ -396,13 +395,11 @@ export default function App({ user, onOpenAccount }) {
             <div className={styles.cardsView}>
               {visiblePapers.length === 0 ? (
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyIcon}>&#9964;</div>
+                  <div className={styles.emptyIcon}><Icon name="library" size={36} /></div>
                   <h2>{selectedStudy?.name || 'Novo estudo'}</h2>
                   <p>{canEdit ? 'Adicione o primeiro PDF deste estudo. Os metadados, notas e citações ficam separados por estudo.' : 'Este estudo ainda não tem PDFs. Você tem acesso somente para leitura.'}</p>
                   {canEdit && <button className={styles.emptyBtn} onClick={() => openUpload()}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
+                    <Icon name="plus" />
                     Adicionar PDFs
                   </button>}
                 </div>
@@ -443,7 +440,7 @@ export default function App({ user, onOpenAccount }) {
                                   minute: '2-digit',
                                 }).format(new Date(paper.meta.lastOpenedAt))}
                               </time>
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
                               </svg>
                             </button>
@@ -555,7 +552,7 @@ export default function App({ user, onOpenAccount }) {
                 }}
                 title="Fechar"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
               </button>
@@ -597,7 +594,7 @@ export default function App({ user, onOpenAccount }) {
             <div className={styles.modalHeader}>
               <span>{deleteTarget.type === 'study' ? 'Excluir estudo' : 'Excluir paper'}</span>
               <button className={styles.closeBtn} onClick={() => setDeleteTarget(null)} title="Fechar">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
               </button>
@@ -638,7 +635,7 @@ export default function App({ user, onOpenAccount }) {
                 <small>{selectedStudy?.name}</small>
               </div>
               <button className={styles.closeBtn} onClick={closeUpload} disabled={adding} title="Fechar">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
                 </svg>
               </button>
@@ -662,7 +659,7 @@ export default function App({ user, onOpenAccount }) {
               ) : uploadResult ? (
                 <div className={styles.batchResult}>
                   <div className={styles.resultIcon}>
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <polyline points="20 6 9 17 4 12"/>
                     </svg>
                   </div>
