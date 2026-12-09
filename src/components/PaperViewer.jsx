@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react"
 import { getDocument, TextLayer } from "../utils/pdfjs"
+import { mergeHighlightRects } from "../utils/highlightRects"
 import styles from "./PaperViewer.module.css"
 
 const MIN_SCALE = 0.5
@@ -175,7 +176,7 @@ export function PaperViewer({
     })
 
     for (const highlight of highlightsRef.current) {
-      for (const rect of highlight.rects || []) {
+      for (const rect of mergeHighlightRects(highlight.rects)) {
         const page = container.querySelector(`[data-page-number="${rect.page}"]`)
         const layer = page?.querySelector(`.${styles.highlightLayer}`)
         if (!layer) continue
@@ -712,10 +713,12 @@ export function PaperViewer({
       return
     }
 
+    const mergedRects = mergeHighlightRects(rects)
+
     const bounds = range.getBoundingClientRect()
     setSelectionCandidate({
       text,
-      rects,
+      rects: mergedRects,
       left: Math.min(bounds.right, window.innerWidth - 150),
       top: Math.max(8, bounds.top - 42),
     })
