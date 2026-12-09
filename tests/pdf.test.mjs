@@ -11,9 +11,23 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 // Valid one-page fixture, without redistributing the production documents.
 function fixture(padding = 0) {
-  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+  return buildPdf(['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>',
-    '<< /Length 19 >>\nstream\n10 10 100 100 re f\nendstream']
+    '<< /Length 19 >>\nstream\n10 10 100 100 re f\nendstream'], padding)
+}
+
+// Two tall pages: an internal reference on page 1 pointing into page 2, plus a web link.
+function linkedFixture() {
+  return buildPdf(['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 1000] /Contents 4 0 R /Annots [6 0 R 7 0 R] >>',
+    '<< /Length 19 >>\nstream\n10 10 100 100 re f\nendstream',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 1000] /Contents 4 0 R >>',
+    '<< /Type /Annot /Subtype /Link /Rect [10 950 90 970] /Border [0 0 0] /Dest [5 0 R /XYZ 0 800 null] >>',
+    '<< /Type /Annot /Subtype /Link /Rect [110 950 190 970] /Border [0 0 0] /A << /S /URI /URI (https://example.org/) >> >>'])
+}
+
+function buildPdf(objects, padding = 0) {
+  const count = objects.length + 1
   let text = '%PDF-1.4\n' + (padding ? '%' + ' '.repeat(padding) + '\n' : '')
   const offsets = [0]
   for (const [i, obj] of objects.entries()) {
@@ -21,9 +35,9 @@ function fixture(padding = 0) {
     text += `${i + 1} 0 obj\n${obj}\nendobj\n`
   }
   const xref = Buffer.byteLength(text)
-  text += 'xref\n0 5\n0000000000 65535 f \n'
+  text += `xref\n0 ${count}\n0000000000 65535 f \n`
   text += offsets.slice(1).map(n => `${String(n).padStart(10, '0')} 00000 n \n`).join('')
-  return Buffer.from(text + `trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`)
+  return Buffer.from(text + `trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`)
 }
 
 test('PDF upload, delivery, compression and production browser rendering', { timeout: 180000 }, async t => {
@@ -55,7 +69,7 @@ test('PDF upload, delivery, compression and production browser rendering', { tim
   assert.equal((await upload(fixture(), 'bad.pdf', '{')).status, 400)
   assert.equal((await upload(Buffer.alloc(21 * 1024 * 1024), 'large.pdf')).status, 413)
   assert.equal(await compressPdf(Buffer.from('invalid')), null)
-  const inputs = [['Unicode 日本語 “teste”.pdf', fixture()], ['Compressible.pdf', fixture(4 * 1024 * 1024)]]
+  const inputs = [['Unicode 日本語 “teste”.pdf', fixture()], ['Compressible.pdf', fixture(4 * 1024 * 1024)], ['Linked.pdf', linkedFixture()]]
   for (const name of await readdir('pdfs_errors_producao').catch(() => [])) {
     if (name.endsWith('.pdf')) inputs.push([name, await readFile(join('pdfs_errors_producao', name))])
   }
@@ -202,7 +216,31 @@ test('PDF upload, delivery, compression and production browser rendering', { tim
     await waitFor(`document.querySelector('[data-page-number="1"][data-rendered-scale="1.75"] > canvas') !== null`)
     await evaluate(`document.querySelector('[data-page-number]:last-child').scrollIntoView()`)
     await waitFor(`document.querySelector('[data-page-number]:last-child').dataset.renderedScale === '1.75'`)
+    assert.ok(await evaluate(`Array.from(document.querySelectorAll('[data-page-number][data-rendered-scale] > canvas')).every(c => c.width === Math.floor(parseFloat(c.parentElement.style.width) * Math.min(devicePixelRatio, Math.sqrt(2 ** 25 / (c.parentElement.offsetWidth * c.parentElement.offsetHeight)))))`), 'Canvas pixels match the page size at screen density')
     t.diagnostic(`Browser rendered, zoomed and reached last page: ${paper.fileName}`)
+    if (paper.fileName !== 'Linked.pdf') continue
+
+    const scroller = `document.querySelector('[data-page-number="1"]').parentElement.parentElement`
+    await evaluate(`${scroller}.scrollTop = 0`)
+    await waitFor(`document.querySelector('[data-page-number="1"] button[title="Ir para a referência"]')`)
+    assert.equal(await evaluate(`document.querySelector('[data-page-number="1"] a[href="https://example.org/"]')?.target`), '_blank')
+    await evaluate(`document.querySelector('[data-page-number="1"] button[title="Ir para a referência"]').click()`)
+    await waitFor(`document.querySelector('button[title="Voltar ao ponto de leitura anterior"]')`)
+    const offset = await evaluate(`(() => { const s = ${scroller}.getBoundingClientRect(); const p = document.querySelector('[data-page-number="2"]').getBoundingClientRect(); return p.top + 0.2 * p.height - s.top })()`)
+    assert.ok(Math.abs(offset - 40) < 2, `Reference destination is near the top of the view (offset ${offset})`)
+    await evaluate(`document.querySelector('button[title="Voltar ao ponto de leitura anterior"]').click()`)
+    await waitFor(`!document.querySelector('button[title="Voltar ao ponto de leitura anterior"]')`)
+    assert.ok(await evaluate(`${scroller}.scrollTop < 2`), 'Back returns to the reading position')
+    t.diagnostic('Internal reference jumps to its destination and Back returns')
+
+    const pinch = await evaluate(`(() => { const s = ${scroller}; const b = s.getBoundingClientRect(); const e = new WheelEvent('wheel', { ctrlKey: true, deltaY: -100, clientX: b.left + 50, clientY: b.top + 50, bubbles: true, cancelable: true }); s.dispatchEvent(e); return e.defaultPrevented })()`)
+    assert.ok(pinch, 'Pinch zoom stays inside the PDF')
+    await waitFor(`document.querySelector('[data-page-number="1"]').dataset.renderedScale === '2.25'`)
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 2, mobile: false })
+    await waitFor(`document.querySelector('[data-page-number="1"]').dataset.renderedDpr === '2'`)
+    assert.equal(await evaluate(`document.querySelector('[data-page-number="1"] > canvas').width`), Math.floor(200 * 2.25) * 2)
+    await send('Emulation.clearDeviceMetricsOverride')
+    t.diagnostic('Pinch zoom and higher screen density re-render sharp pages')
   }
   const browserFile = join(dir, 'browser-upload.pdf')
   await writeFile(browserFile, fixture())

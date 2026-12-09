@@ -3,8 +3,88 @@ import { getDocument, TextLayer } from "../utils/pdfjs"
 import styles from "./PaperViewer.module.css"
 
 const MIN_SCALE = 0.5
-const MAX_SCALE = 3.0
+const MAX_SCALE = 4.0
 const STEP = 0.25
+// Same per-canvas pixel budget the PDF.js viewer uses on desktop.
+const MAX_CANVAS_PIXELS = 2 ** 25
+// Wait for the zoom gesture to settle before re-rendering at full resolution.
+const RENDER_DEBOUNCE_MS = 120
+// Keep a destination slightly below the toolbar instead of flush against it.
+const LINK_TARGET_OFFSET = 40
+
+const clamp01 = value => Math.max(0, Math.min(1, value))
+const clampScale = value => Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round(value * 100) / 100))
+const currentDpr = () => window.devicePixelRatio || 1
+
+function sizePage(div, base, scale) {
+  div.style.setProperty("--total-scale-factor", String(scale))
+  div.style.width = `${Math.floor(base.width * scale)}px`
+  div.style.height = `${Math.floor(base.height * scale)}px`
+}
+
+// Device pixels per CSS pixel: the screen's density, limited by the canvas budget.
+function outputScaleFor(base, scale) {
+  const cssPixels = base.width * base.height * scale * scale
+  return Math.min(currentDpr(), Math.sqrt(MAX_CANVAS_PIXELS / cssPixels))
+}
+
+// Reading position as a point on a page, so it survives zoom changes.
+function locatePoint(container, scroll, offsetX, offsetY) {
+  const bounds = scroll.getBoundingClientRect()
+  const clientX = bounds.left + offsetX
+  const clientY = bounds.top + offsetY
+  const pages = container.querySelectorAll("[data-page-number]")
+  let found = null
+  for (const div of pages) {
+    found = div
+    if (clientY <= div.getBoundingClientRect().bottom) break
+  }
+  if (!found) return null
+  const rect = found.getBoundingClientRect()
+  return {
+    page: Number(found.dataset.pageNumber),
+    // Not clamped: a point in the gap between pages must come back to the same spot.
+    fx: (clientX - rect.left) / rect.width,
+    fy: (clientY - rect.top) / rect.height,
+    offsetX,
+    offsetY,
+  }
+}
+
+function restorePoint(container, scroll, anchor) {
+  const page = container.querySelector(`[data-page-number="${anchor.page}"]`)
+  if (!page) return
+  const bounds = scroll.getBoundingClientRect()
+  const rect = page.getBoundingClientRect()
+  scroll.scrollTop += rect.top + anchor.fy * rect.height - (bounds.top + anchor.offsetY)
+  scroll.scrollLeft += rect.left + anchor.fx * rect.width - (bounds.left + anchor.offsetX)
+}
+
+// Clickable areas of a link annotation, as fractions of the page.
+function linkBoxes(annotation, base) {
+  const quads = annotation.quadPoints?.length >= 8 ? annotation.quadPoints : null
+  const rects = []
+  if (quads) {
+    for (let i = 0; i + 7 < quads.length; i += 8) {
+      const xs = [quads[i], quads[i + 2], quads[i + 4], quads[i + 6]]
+      const ys = [quads[i + 1], quads[i + 3], quads[i + 5], quads[i + 7]]
+      rects.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)])
+    }
+  } else {
+    rects.push(annotation.rect)
+  }
+  return rects.map(rect => {
+    const [x1, y1, x2, y2] = base.convertToViewportRectangle(rect)
+    const left = clamp01(Math.min(x1, x2) / base.width)
+    const top = clamp01(Math.min(y1, y2) / base.height)
+    return {
+      left,
+      top,
+      width: clamp01(Math.max(x1, x2) / base.width) - left,
+      height: clamp01(Math.max(y1, y2) / base.height) - top,
+    }
+  }).filter(box => box.width > 0 && box.height > 0)
+}
 const HIGHLIGHT_COLORS = ["yellow", "green", "blue", "pink"]
 const HIGHLIGHT_LABELS = { yellow: "Amarelo", green: "Verde", blue: "Azul", pink: "Rosa" }
 
@@ -27,6 +107,10 @@ export function PaperViewer({
   const renderQueueRef = useRef([])
   const renderingRef = useRef(false)
   const disposedRef = useRef(false)
+  const zoomAnchorRef = useRef(null)
+  const appliedScaleRef = useRef(1.5)
+  const backStackRef = useRef([])
+  const [backCount, setBackCount] = useState(0)
   const [scale, setScale] = useState(1.5)
   const [ready, setReady] = useState(false)
   const [loadError, setLoadError] = useState(null)
@@ -96,7 +180,7 @@ export function PaperViewer({
         const layer = page?.querySelector(`.${styles.highlightLayer}`)
         if (!layer) continue
 
-        const pageCanvas = page.querySelector(":scope > canvas")
+        const pageCanvas = page.querySelector(`:scope > .${styles.pageCanvas}`)
         let inkCanvas = page.querySelector(`.${styles.highlightInkLayer}`)
 
         if (pageCanvas && !inkCanvas) {
@@ -104,8 +188,6 @@ export function PaperViewer({
           inkCanvas.className = styles.highlightInkLayer
           inkCanvas.width = pageCanvas.width
           inkCanvas.height = pageCanvas.height
-          inkCanvas.style.width = pageCanvas.style.width
-          inkCanvas.style.height = pageCanvas.style.height
           page.appendChild(inkCanvas)
         }
 
@@ -148,57 +230,209 @@ export function PaperViewer({
   const clearPage = useCallback(div => {
     div.pdfRenderTask?.cancel()
     div.pdfTextLayer?.cancel()
-    div.querySelectorAll("canvas").forEach(canvas => canvas.remove())
+    div.pdfTextLayer = null
+    div.querySelectorAll("canvas").forEach(canvas => {
+      canvas.width = 0
+      canvas.height = 0
+      canvas.remove()
+    })
     div.querySelectorAll(`.${styles.textLayer}`).forEach(layer => layer.remove())
     div.dataset.renderedScale = ""
+    div.dataset.renderedDpr = ""
   }, [])
+
+  const isRenderCurrent = useCallback(div => (
+    div.dataset.renderedScale === String(scaleRef.current)
+    && div.dataset.renderedDpr === String(currentDpr())
+  ), [])
 
   const enqueueRender = useCallback(pageNumber => {
     const div = containerRef.current?.querySelector(`[data-page-number="${pageNumber}"]`)
     if (!div || !pageMetaRef.current.has(pageNumber)) return
-    if (div.dataset.renderedScale === String(scaleRef.current)) return
+    if (isRenderCurrent(div)) return
     if (div.dataset.visible !== "1") return
     if (!renderQueueRef.current.includes(pageNumber)) renderQueueRef.current.push(pageNumber)
+  }, [isRenderCurrent])
+
+  const scrollToPagePoint = useCallback((pageNumber, fy, fx = null) => {
+    const scroll = scrollRef.current
+    const page = containerRef.current?.querySelector(`[data-page-number="${pageNumber}"]`)
+    if (!scroll || !page) return null
+
+    const bounds = scroll.getBoundingClientRect()
+    const rect = page.getBoundingClientRect()
+    const position = {
+      top: Math.max(0, scroll.scrollTop + rect.top - bounds.top + fy * rect.height - LINK_TARGET_OFFSET),
+    }
+    if (fx != null && rect.width > scroll.clientWidth) {
+      position.left = Math.max(0, scroll.scrollLeft + rect.left - bounds.left + fx * rect.width - LINK_TARGET_OFFSET)
+    }
+    scroll.scrollTo(position)
+    return page
   }, [])
+
+  const followDestination = useCallback(async dest => {
+    const pdf = pdfRef.current
+    const container = containerRef.current
+    const scroll = scrollRef.current
+    if (!pdf || !container || !scroll) return
+
+    const explicit = typeof dest === "string" ? await pdf.getDestination(dest) : dest
+    if (!Array.isArray(explicit) || pdfRef.current !== pdf) return
+
+    const [ref, mode, ...args] = explicit
+    let pageIndex = null
+    if (Number.isInteger(ref)) pageIndex = ref
+    else if (ref && typeof ref === "object") pageIndex = await pdf.getPageIndex(ref).catch(() => null)
+    const meta = pageMetaRef.current.get((pageIndex ?? -1) + 1)
+    if (!meta || pdfRef.current !== pdf) return
+
+    let x = null
+    let y = null
+    switch (mode?.name) {
+      case "XYZ": [x, y] = args; break
+      case "FitH":
+      case "FitBH": [y] = args; break
+      case "FitV":
+      case "FitBV": [x] = args; break
+      case "FitR": x = args[0]; y = args[3]; break
+      default: break
+    }
+    const [vx, vy] = meta.base.convertToViewportPoint(x ?? 0, y ?? 0)
+    const fx = x == null ? null : clamp01(vx / meta.base.width)
+    const fy = y == null ? 0 : clamp01(vy / meta.base.height)
+
+    const here = locatePoint(container, scroll, scroll.clientWidth / 2, 0)
+    if (here) {
+      backStackRef.current.push(here)
+      setBackCount(backStackRef.current.length)
+    }
+
+    const page = scrollToPagePoint(pageIndex + 1, fy, fx)
+    if (!page) return
+    const flash = document.createElement("div")
+    flash.className = styles.linkTargetFlash
+    flash.style.top = `${fy * 100}%`
+    page.appendChild(flash)
+    flash.addEventListener("animationend", () => flash.remove())
+    setTimeout(() => flash.remove(), 3000)
+  }, [scrollToPagePoint])
+
+  function goBack() {
+    const container = containerRef.current
+    const scroll = scrollRef.current
+    const position = backStackRef.current.pop()
+    setBackCount(backStackRef.current.length)
+    if (position && container && scroll) restorePoint(container, scroll, position)
+  }
+
+  const ensureLinkLayer = useCallback(async (div, meta) => {
+    if (div.querySelector(`.${styles.linkLayer}`)) return
+    meta.linksPromise ??= meta.page.getAnnotations({ intent: "display" })
+      .then(annotations => annotations.filter(annotation =>
+        annotation.subtype === "Link" && (annotation.url || annotation.dest != null)
+      ))
+      .catch(() => [])
+    const links = await meta.linksPromise
+    if (!div.isConnected || links.length === 0 || div.querySelector(`.${styles.linkLayer}`)) return
+
+    const layer = document.createElement("div")
+    layer.className = styles.linkLayer
+    for (const link of links) {
+      for (const box of linkBoxes(link, meta.base)) {
+        let area
+        if (link.url) {
+          area = document.createElement("a")
+          area.href = link.url
+          area.target = "_blank"
+          area.rel = "noopener noreferrer"
+          area.title = link.url
+        } else {
+          area = document.createElement("button")
+          area.type = "button"
+          area.title = "Ir para a referência"
+          area.addEventListener("click", event => {
+            event.preventDefault()
+            void followDestination(link.dest)
+          })
+        }
+        area.className = styles.linkArea
+        area.setAttribute("aria-label", area.title)
+        area.style.left = `${box.left * 100}%`
+        area.style.top = `${box.top * 100}%`
+        area.style.width = `${box.width * 100}%`
+        area.style.height = `${box.height * 100}%`
+        layer.appendChild(area)
+      }
+    }
+    div.appendChild(layer)
+  }, [followDestination])
 
   const renderPage = useCallback(async (pageNumber, targetScale) => {
     const meta = pageMetaRef.current.get(pageNumber)
     const div = containerRef.current?.querySelector(`[data-page-number="${pageNumber}"]`)
     if (!meta || !div) return
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(16_000_000 / (meta.base.width * meta.base.height * targetScale ** 2)))
+    void ensureLinkLayer(div, meta)
+
+    const dpr = currentDpr()
     const viewport = meta.page.getViewport({ scale: targetScale })
-    const scaledVP = meta.page.getViewport({ scale: targetScale * dpr })
+    const cssWidth = Math.floor(viewport.width)
+    const cssHeight = Math.floor(viewport.height)
+    const outputScale = outputScaleFor(meta.base, targetScale)
 
-    clearPage(div)
+    // Render off-screen; the previous canvas stays (stretched) until this one is ready.
     const canvas = document.createElement("canvas")
-    canvas.width = scaledVP.width
-    canvas.height = scaledVP.height
-    canvas.style.width = `${viewport.width}px`
-    canvas.style.height = `${viewport.height}px`
+    canvas.className = styles.pageCanvas
+    canvas.width = Math.max(1, Math.floor(cssWidth * outputScale))
+    canvas.height = Math.max(1, Math.floor(cssHeight * outputScale))
+    const sx = canvas.width / cssWidth
+    const sy = canvas.height / cssHeight
 
-    const textDiv = document.createElement("div")
-    textDiv.className = styles.textLayer
-
-    div.appendChild(canvas)
-    div.appendChild(textDiv)
-
-    const renderTask = meta.page.render({ canvasContext: canvas.getContext("2d"), viewport: scaledVP })
-    div.pdfRenderTask = renderTask
-    await renderTask.promise
-    if (!canvas.isConnected) return
-
-    const textLayer = new TextLayer({
-      textContentSource: await meta.page.getTextContent(),
-      container: textDiv,
+    const renderTask = meta.page.render({
+      canvasContext: canvas.getContext("2d"),
       viewport,
+      transform: [sx, 0, 0, sy, 0, 0],
     })
-    div.pdfTextLayer = textLayer
-    await textLayer.render()
-    if (!canvas.isConnected) return
+    div.pdfRenderTask = renderTask
+    try {
+      await renderTask.promise
+    } finally {
+      if (div.pdfRenderTask === renderTask) div.pdfRenderTask = null
+    }
+    if (!div.isConnected || div.dataset.visible !== "1") {
+      canvas.width = 0
+      canvas.height = 0
+      return
+    }
+
+    const oldCanvas = div.querySelector(`:scope > .${styles.pageCanvas}`)
+    if (oldCanvas) {
+      oldCanvas.replaceWith(canvas)
+      oldCanvas.width = 0
+      oldCanvas.height = 0
+    } else {
+      div.appendChild(canvas)
+    }
+
+    if (div.pdfTextLayer && div.querySelector(`.${styles.textLayer}`)) {
+      div.pdfTextLayer.update({ viewport })
+    } else {
+      div.querySelectorAll(`.${styles.textLayer}`).forEach(layer => layer.remove())
+      const textDiv = document.createElement("div")
+      textDiv.className = styles.textLayer
+      div.appendChild(textDiv)
+      meta.textContent ??= await meta.page.getTextContent()
+      if (!canvas.isConnected) return
+      const textLayer = new TextLayer({ textContentSource: meta.textContent, container: textDiv, viewport })
+      div.pdfTextLayer = textLayer
+      await textLayer.render()
+      if (!canvas.isConnected) return
+    }
 
     div.dataset.renderedScale = String(targetScale)
-  }, [clearPage])
+    div.dataset.renderedDpr = String(dpr)
+  }, [ensureLinkLayer])
 
 
   const pumpQueue = useCallback(async () => {
@@ -210,7 +444,7 @@ export function PaperViewer({
         const pageNumber = renderQueueRef.current.shift()
         const div = containerRef.current?.querySelector(`[data-page-number="${pageNumber}"]`)
         if (!div || div.dataset.visible !== "1") continue
-        if (div.dataset.renderedScale === String(scaleRef.current)) continue
+        if (isRenderCurrent(div)) continue
         try {
           await renderPage(pageNumber, scaleRef.current)
           renderHighlightOverlays()
@@ -223,7 +457,12 @@ export function PaperViewer({
     } finally {
       renderingRef.current = false
     }
-  }, [renderPage, renderHighlightOverlays])
+  }, [renderPage, renderHighlightOverlays, isRenderCurrent])
+
+  const requeueVisible = useCallback(() => {
+    for (const pageNumber of pageMetaRef.current.keys()) enqueueRender(pageNumber)
+    void pumpQueue()
+  }, [enqueueRender, pumpQueue])
 
   const setupObserver = useCallback(() => {
     observerRef.current?.disconnect()
@@ -267,9 +506,7 @@ export function PaperViewer({
       pageDiv.dataset.pageNumber = String(n)
       pageDiv.dataset.visible = ""
       pageDiv.dataset.renderedScale = ""
-      pageDiv.style.setProperty("--total-scale-factor", String(targetScale))
-      pageDiv.style.width = `${base.width * targetScale}px`
-      pageDiv.style.height = `${base.height * targetScale}px`
+      sizePage(pageDiv, base, targetScale)
 
       const highlightDiv = document.createElement("div")
       highlightDiv.className = styles.highlightLayer
@@ -295,6 +532,8 @@ export function PaperViewer({
     observerRef.current?.disconnect()
     renderQueueRef.current = []
     pageMetaRef.current = new Map()
+    backStackRef.current = []
+    setBackCount(0)
 
     const loadingTask = getDocument({
       url: srcUrl,
@@ -324,23 +563,72 @@ export function PaperViewer({
   useEffect(() => {
     scaleRef.current = scale
     const container = containerRef.current
-    if (!pdfRef.current || !container || !ready) return
+    const scroll = scrollRef.current
+    if (!pdfRef.current || !container || !scroll || !ready) return
 
-    let scheduled = false
-    for (const [pageNumber, meta] of pageMetaRef.current) {
-      const div = container.querySelector(`[data-page-number="${pageNumber}"]`)
-      if (!div) continue
-      clearPage(div)
-      div.style.width = `${meta.base.width * scale}px`
-      div.style.height = `${meta.base.height * scale}px`
-      if (div.dataset.visible === "1") {
-        enqueueRender(pageNumber)
-        scheduled = true
+    const anchor = zoomAnchorRef.current
+    zoomAnchorRef.current = null
+    if (appliedScaleRef.current !== scale) {
+      appliedScaleRef.current = scale
+      // Resize at once (the current canvases stretch), then render sharp pages after the gesture.
+      for (const [pageNumber, meta] of pageMetaRef.current) {
+        const div = container.querySelector(`[data-page-number="${pageNumber}"]`)
+        if (!div) continue
+        div.pdfRenderTask?.cancel()
+        sizePage(div, meta.base, scale)
       }
+      if (anchor) restorePoint(container, scroll, anchor)
     }
-    renderHighlightOverlays()
-    if (scheduled) pumpQueue()
-  }, [scale, ready, clearPage, enqueueRender, pumpQueue, renderHighlightOverlays])
+
+    const timer = setTimeout(requeueVisible, RENDER_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [scale, ready, requeueVisible])
+
+  // Browser zoom or moving the window to another screen changes the pixel density.
+  useEffect(() => {
+    let query = null
+    function onChange() {
+      listen()
+      requeueVisible()
+    }
+    function listen() {
+      query?.removeEventListener("change", onChange)
+      query = window.matchMedia(`(resolution: ${currentDpr()}dppx)`)
+      query.addEventListener("change", onChange)
+    }
+    listen()
+    return () => query?.removeEventListener("change", onChange)
+  }, [requeueVisible])
+
+  const zoomTo = useCallback((update, offsetX, offsetY) => {
+    const container = containerRef.current
+    const scroll = scrollRef.current
+    if (!container || !scroll) return
+    setSelectionCandidate(null)
+    zoomAnchorRef.current = locatePoint(
+      container,
+      scroll,
+      offsetX ?? scroll.clientWidth / 2,
+      offsetY ?? scroll.clientHeight / 2,
+    )
+    setScale(current => clampScale(update(current)))
+  }, [])
+
+  // Pinch (trackpad) and Ctrl + wheel zoom the PDF around the pointer, not the whole app.
+  useEffect(() => {
+    const scroll = scrollRef.current
+    if (!scroll) return
+    function onWheel(event) {
+      if (!event.ctrlKey) return
+      event.preventDefault()
+      const bounds = scroll.getBoundingClientRect()
+      const unit = event.deltaMode === 1 ? 0.05 : event.deltaMode === 2 ? 1 : 0.0025
+      const factor = Math.exp(-event.deltaY * unit)
+      zoomTo(current => current * factor, event.clientX - bounds.left, event.clientY - bounds.top)
+    }
+    scroll.addEventListener("wheel", onWheel, { passive: false })
+    return () => scroll.removeEventListener("wheel", onWheel)
+  }, [zoomTo])
 
   useEffect(() => {
     renderHighlightOverlays()
@@ -456,11 +744,11 @@ export function PaperViewer({
     requestAnimationFrame(renderHighlightOverlays)
   }
 
-  function zoom(delta) {
-    setSelectionCandidate(null)
-    setScale(current =>
-      Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round((current + delta) * 100) / 100))
-    )
+  // Buttons move to the next multiple of STEP, even after a free pinch zoom.
+  function zoom(direction) {
+    zoomTo(current => direction > 0
+      ? (Math.floor(current / STEP + 1e-6) + 1) * STEP
+      : (Math.ceil(current / STEP - 1e-6) - 1) * STEP)
   }
 
   return (
@@ -481,14 +769,23 @@ export function PaperViewer({
           </span>
         )}
 
+        {backCount > 0 && (
+          <button type="button" className={styles.backBtn} onClick={goBack} title="Voltar ao ponto de leitura anterior">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+            Voltar
+          </button>
+        )}
+
         <div className={styles.zoomControls}>
-          <button className={styles.zoomBtn} onClick={() => zoom(-STEP)} disabled={scale <= MIN_SCALE} title="Diminuir zoom">
+          <button className={styles.zoomBtn} onClick={() => zoom(-1)} disabled={scale <= MIN_SCALE} title="Diminuir zoom">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
           </button>
           <span className={styles.zoomLevel}>{Math.round(scale * 100)}%</span>
-          <button className={styles.zoomBtn} onClick={() => zoom(STEP)} disabled={scale >= MAX_SCALE} title="Aumentar zoom">
+          <button className={styles.zoomBtn} onClick={() => zoom(1)} disabled={scale >= MAX_SCALE} title="Aumentar zoom">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
             </svg>
