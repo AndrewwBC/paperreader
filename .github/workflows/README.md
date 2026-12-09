@@ -1,16 +1,36 @@
 # Deploy na Oracle
 
-O workflow `deploy.yml` publica a branch `main` em `paperr.online` usando SSH.
-Configure estes secrets no GitHub em **Settings → Secrets and variables → Actions** (de preferência no environment `production`):
+O workflow `deploy.yml` publica a branch `main` em `paperr.online` em duas etapas:
 
-- `ORACLE_HOST`: `147.15.23.211`
-- `ORACLE_USER`: usuário SSH da instância (por exemplo, `ubuntu` ou `opc`)
-- `ORACLE_SSH_KEY`: conteúdo completo da chave privada usada para acessar a instância
-- `ORACLE_PORT`: opcional; use `22` se omitido
+1. **build** (runner do GitHub, `ubuntu-latest`): `npm ci` + `npm run build` e envia `dist/` como artefato.
+2. **deploy** (runner self-hosted na instância, labels `self-hosted` e `oracle`): baixa o `dist/`,
+   atualiza o código em `/opt/paperreader` para o commit publicado, roda `npm ci --omit=dev` só quando
+   o `package-lock.json` muda, troca a pasta `dist/` e reinicia o serviço `paperreader`.
 
-O usuário precisa ter `sudo` sem senha para criar o serviço systemd e a configuração do nginx. A instância também precisa ter Node.js 22+, npm, nginx e rsync instalados. Abra as portas TCP 80/443 no security list da Oracle e no firewall do sistema.
+O build fica fora da VM porque `npm ci` + Vite esgotavam a memória da instância e derrubavam o runner.
+O runner só abre conexões de saída para o GitHub, então a porta 22 não precisa estar aberta para a internet.
+Também é possível disparar o deploy manualmente em **Actions → Deploy to Oracle → Run workflow**.
 
-No DNS, deixe os registros assim:
+## Runner na instância
+
+Em **Settings → Actions → Runners → New self-hosted runner** (Linux x64), siga os comandos de download e configure:
+
+```bash
+./config.sh --url https://github.com/AndrewwBC/paperreader --token <TOKEN> --labels oracle --name oracle-paperreader --replace
+sudo ./svc.sh install && sudo ./svc.sh start   # volta sozinho após reboot
+```
+
+O usuário do runner precisa ter `sudo` sem senha para `systemctl restart paperreader` e permissão de escrita
+em `/opt/paperreader`. A instância precisa de Node.js 22+, npm, git, curl e nginx.
+
+Recomendado em VMs pequenas: 2 GB de swap.
+
+```bash
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+## DNS e HTTPS
 
 ```text
 @      A      147.15.23.211

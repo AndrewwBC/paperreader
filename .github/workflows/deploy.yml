@@ -3,16 +3,88 @@ name: Deploy to Oracle
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push replaces a deploy still waiting.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
+  # The heavy part (npm ci with dev dependencies + Vite build) runs on GitHub,
+  # so the small Oracle VM no longer runs out of memory during deploys.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Upload dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  # The Oracle runner only connects out to GitHub (no inbound SSH needed):
+  # it updates the server code, swaps in the built dist and restarts.
   deploy:
+    needs: build
     runs-on: [self-hosted, oracle]
     steps:
-      - name: Deploy
+      - name: Download dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+
+      - name: Update server code
+        working-directory: /opt/paperreader
         run: |
-          cd /opt/paperreader
           git fetch origin main
-          git reset --hard origin/main
-          npm ci
-          npm run build
+          git reset --hard "$GITHUB_SHA"
+
+      - name: Install runtime dependencies (only when the lockfile changed)
+        working-directory: /opt/paperreader
+        run: |
+          hash=$(sha256sum package-lock.json | cut -d' ' -f1)
+          if [ -d node_modules ] && [ "$(cat node_modules/.deploy-lock-hash 2>/dev/null)" = "$hash" ]; then
+            echo "package-lock.json unchanged; keeping node_modules"
+          else
+            npm ci --omit=dev --no-audit --no-fund
+            echo "$hash" > node_modules/.deploy-lock-hash
+          fi
+
+      - name: Swap in the new dist
+        working-directory: /opt/paperreader
+        run: |
+          rm -rf dist.new dist.old
+          cp -r "$RUNNER_TEMP/dist" dist.new
+          if [ -d dist ]; then mv dist dist.old; fi
+          mv dist.new dist
+
+      - name: Restart
+        working-directory: /opt/paperreader
+        run: |
           sudo systemctl restart paperreader
+          sleep 3
+          systemctl is-active --quiet paperreader
+          curl -fsS -o /dev/null --max-time 10 "http://127.0.0.1:3001/" && echo "Server responds"
+          rm -rf dist.old
+          rm -rf "$RUNNER_TEMP/dist"
