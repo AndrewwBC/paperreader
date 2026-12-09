@@ -83,8 +83,11 @@ jobs:
         working-directory: /opt/paperreader
         run: |
           sudo systemctl restart paperreader
-          sleep 3
-          systemctl is-active --quiet paperreader
-          curl -fsS -o /dev/null --max-time 10 "http://127.0.0.1:3001/" && echo "Server responds"
+          # The app takes a few seconds to start listening.
+          for attempt in $(seq 1 15); do
+            if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:3001/"; then echo "Server responds"; break; fi
+            if [ "$attempt" -eq 15 ]; then systemctl status paperreader --no-pager; exit 1; fi
+            sleep 2
+          done
           rm -rf dist.old
           rm -rf "$RUNNER_TEMP/dist"
