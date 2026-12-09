@@ -1,33 +1,285 @@
-.dialog { border: 1px solid var(--border); border-radius: 12px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); background: var(--bg); color: var(--text); }
-.dialog::backdrop { background: rgb(0 0 0 / 50%); }
-.header { padding: 20px 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); }
-.header h2 { margin: 0; flex: 1; font-size: 19px; }
-.header button { width: 40px; font-size: 24px; padding: 0; }
-.body { padding: 24px; }
-.body p { color: var(--text-muted); line-height: 1.6; overflow-wrap: anywhere; }
-.body .studyName { margin-top: 0; font-weight: 600; color: var(--text); }
-.dialog button { min-height: 42px; padding: 8px 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
-.dialog button:hover:not(:disabled) { border-color: var(--accent); }
-.dialog .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
-.dialog .primary:hover:not(:disabled) { background: var(--accent-hover); }
-.dialog .danger { background: var(--danger-fill); color: white; }
-.form { display: grid; gap: 16px; margin: 24px 0; }
-.form label { display: grid; gap: 8px; font-size: 14px; }
-.form input, .form select { width: 100%; min-height: 44px; border: 1px solid var(--border-light); border-radius: 8px; padding: 10px 12px; background: var(--surface); color: var(--text); font-size: 16px; }
-.form .hint { margin: 0; font-size: 13px; }
-.section { margin-top: 24px; }
-.section h3 { font-size: 15px; margin: 0 0 12px; }
-.section ul { list-style: none; margin: 0; padding: 0; }
-.section li { padding: 12px 0; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); }
-.section li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.section li span { display: block; font-size: 12px; color: var(--text-muted); }
-.section li strong { font-size: 14px; }
-.body .error, .body .success { padding: 12px; border: 1px solid currentColor; border-radius: 8px; }
-.body .error { color: var(--red); }
-.body .success { color: var(--green); }
-.confirm { margin-top: 20px; padding: 16px; border: 1px solid var(--border-light); border-radius: 8px; }
-.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 20px; }
-@media (max-width: 480px) { .header, .body { padding: 18px; } .section li { align-items: flex-start; flex-wrap: wrap; } }
-.possibleUsers { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 12px; color: var(--text-muted); }
-.possibleUsers button { border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); padding: 5px 8px; cursor: pointer; }
-.possibleUsers button:hover { border-color: var(--accent); color: var(--accent); }
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+.dialog::backdrop {
+  background: var(--overlay);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.body {
+  padding: 24px;
+}
+
+.body p {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.body .studyName {
+  margin-top: 0;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dialog button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.dialog button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.dialog .close {
+  width: 40px;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.dialog .close:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog .primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.dialog .primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.dialog .danger {
+  border-color: var(--danger-fill);
+  background: var(--danger-fill);
+  color: var(--on-danger);
+  font-weight: 600;
+}
+
+.dialog .danger:hover:not(:disabled) {
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+}
+
+.dialog .quiet {
+  min-height: 36px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.dialog .quiet:hover:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red-dim);
+  color: var(--red);
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.form label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form input,
+.form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 400;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.form input:focus,
+.form select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.form .hint {
+  margin: -8px 0 0;
+  font-size: 13px;
+}
+
+.possibleUsers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.possibleUsers:empty {
+  display: none;
+}
+
+.dialog .possibleUsers button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.dialog .possibleUsers button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.section {
+  margin-top: 24px;
+}
+
+.section h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.section ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.section li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.section li div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.section li strong {
+  font-size: 14px;
+}
+
+.section li span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.body .error,
+.body .success {
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+}
+
+.body .error {
+  background: var(--red-dim);
+  color: var(--red);
+}
+
+.body .success {
+  background: var(--green-dim);
+  color: var(--green);
+}
+
+.body .loading {
+  font-size: 13px;
+}
+
+.confirm {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  background: var(--red-dim);
+}
+
+.confirm p {
+  margin: 0;
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.confirm .actions {
+  margin-top: 14px;
+}
+
+@media (max-width: 480px) {
+  .header,
+  .body {
+    padding: 18px;
+  }
+
+  .section li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+}

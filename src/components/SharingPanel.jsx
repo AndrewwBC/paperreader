@@ -20,7 +20,7 @@ function Dialog({ title, onClose, children, busy = false }) {
     return () => dialog.close()
   }, [])
   return <dialog ref={ref} className={styles.dialog} aria-labelledby="sharing-title" onCancel={event => { event.preventDefault(); if (!busy) onClose() }}>
-    <header className={styles.header}><h2 id="sharing-title">{title}</h2><button type="button" onClick={onClose} disabled={busy} aria-label="Fechar" title="Fechar"><Icon name="close" /></button></header>
+    <header className={styles.header}><h2 id="sharing-title">{title}</h2><button type="button" className={styles.close} onClick={onClose} disabled={busy} aria-label="Fechar" title="Fechar"><Icon name="close" /></button></header>
     <div className={styles.body}>{children}</div>
   </dialog>
 }
@@ -65,23 +65,23 @@ export function SharingPanel({ study, onClose }) {
     <p className={styles.studyName}>{study.name}</p>
     <p>Convide uma pessoa para acessar os PDFs e as anotações deste estudo.</p>
     <form className={styles.form} onSubmit={invite}>
-      <label>E-mail da pessoa<input list="shareable-users" type="email" required autoComplete="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /><datalist id="shareable-users">{possibleUsers.map(user => <option key={user.id} value={user.email}>{user.name}</option>)}</datalist></label><p className={styles.hint}>{possibleUsers.length ? `${possibleUsers.length} usuário(s) cadastrado(s) disponível(is) para convite.` : "Nenhum outro usuário disponível no momento."}</p>
+      <label>E-mail da pessoa<input list="shareable-users" type="email" required autoComplete="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} disabled={busy} /><datalist id="shareable-users">{possibleUsers.map(user => <option key={user.id} value={user.email}>{user.name}</option>)}</datalist></label><p className={styles.hint}>{possibleUsers.length === 0 ? 'Nenhuma outra pessoa cadastrada no momento. Você ainda pode convidar por e-mail.' : possibleUsers.length === 1 ? '1 pessoa cadastrada pode ser convidada.' : `${possibleUsers.length} pessoas cadastradas podem ser convidadas.`}</p>
       <label>Permissão<select value={role} onChange={event => setRole(event.target.value)} disabled={busy}><option value="viewer">Somente leitura</option><option value="editor">Pode editar</option></select></label>
-      <p className={styles.possibleUsers}>{possibleUsers.length ? <>Usuários disponíveis: {possibleUsers.map(user => <button type="button" key={user.id} onClick={() => setEmail(user.email)} disabled={busy}>{user.name || user.email}</button>)}</> : null}</p><p className={styles.hint}>{role === 'editor' ? 'Pode adicionar e excluir PDFs e alterar as anotações. Só você gerencia participantes e exclui o estudo.' : 'Pode ler e baixar PDFs e consultar anotações, sem alterar o estudo.'}</p>
+      <p className={styles.possibleUsers}>{possibleUsers.length ? <>Sugestões: {possibleUsers.map(user => <button type="button" key={user.id} onClick={() => setEmail(user.email)} disabled={busy}>{user.name || user.email}</button>)}</> : null}</p><p className={styles.hint}>{role === 'editor' ? 'Pode adicionar e excluir PDFs e alterar as anotações. Só você gerencia participantes e exclui o estudo.' : 'Pode ler e baixar PDFs e consultar anotações, sem alterar o estudo.'}</p>
       <button className={styles.primary} disabled={busy || !email.trim()}>{busy ? 'Aguarde…' : 'Enviar convite'}</button>
     </form>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {message && <p role="status" className={styles.success}>{message}</p>}
-    {!data && !error && <p role="status">Carregando participantes…</p>}
+    {!data && !error && <p role="status" className={styles.loading}>Carregando participantes…</p>}
     {data && <>
       <section className={styles.section}><h3>Pessoas com acesso</h3>
-        {data.members.length ? <ul>{data.members.map(member => <li key={member.userId}><div><strong>{member.name || member.email}</strong><span>{member.email} · {roleLabel(member.role)}</span></div>{member.role !== 'owner' && <button type="button" disabled={busy} onClick={() => setRemoval({ kind: 'members', id: member.userId, email: member.email })}>Remover</button>}</li>)}</ul> : <p>Somente você tem acesso.</p>}
+        {data.members.length ? <ul>{data.members.map(member => <li key={member.userId}><div><strong>{member.name || member.email}</strong><span>{member.email} · {roleLabel(member.role)}</span></div>{member.role !== 'owner' && <button type="button" className={styles.quiet} disabled={busy} onClick={() => setRemoval({ kind: 'members', id: member.userId, email: member.email })}>Remover</button>}</li>)}</ul> : <p>Somente você tem acesso.</p>}
       </section>
       <section className={styles.section}><h3>Convites pendentes</h3>
-        {data.invitations.length ? <ul>{data.invitations.map(invitation => <li key={invitation.id}><div><strong>{invitation.email}</strong><span>{roleLabel(invitation.role)} · Expira em {new Date(invitation.expiresAt).toLocaleDateString('pt-BR')}</span></div><button type="button" disabled={busy} onClick={() => setRemoval({ kind: 'invitations', id: invitation.id, email: invitation.email })}>Revogar</button></li>)}</ul> : <p>Nenhum convite pendente.</p>}
+        {data.invitations.length ? <ul>{data.invitations.map(invitation => <li key={invitation.id}><div><strong>{invitation.email}</strong><span>{roleLabel(invitation.role)} · Expira em {new Date(invitation.expiresAt).toLocaleDateString('pt-BR')}</span></div><button type="button" className={styles.quiet} disabled={busy} onClick={() => setRemoval({ kind: 'invitations', id: invitation.id, email: invitation.email })}>Revogar</button></li>)}</ul> : <p>Nenhum convite pendente.</p>}
       </section>
     </>}
-    {removal && <div className={styles.confirm} role="group" aria-label="Confirmar revogação"><p>Revogar o acesso de <strong>{removal.email}</strong> a este estudo?</p><div className={styles.actions}><button disabled={busy} onClick={() => setRemoval(null)}>Cancelar</button><button className={styles.danger} disabled={busy} onClick={revoke}>Revogar acesso</button></div></div>}
+    {removal && <div className={styles.confirm} role="group" aria-label="Confirmar revogação"><p>{removal.kind === 'invitations' ? <>Revogar o convite enviado para <strong>{removal.email}</strong>?</> : <>Revogar o acesso de <strong>{removal.email}</strong> a este estudo?</>}</p><div className={styles.actions}><button disabled={busy} onClick={() => setRemoval(null)}>Cancelar</button><button className={styles.danger} disabled={busy} onClick={revoke}>{busy ? 'Revogando…' : removal.kind === 'invitations' ? 'Revogar convite' : 'Revogar acesso'}</button></div></div>}
   </Dialog>
 }
 

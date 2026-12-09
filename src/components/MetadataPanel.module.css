@@ -16,6 +16,7 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
+  min-height: 40px;
   background: var(--elevated);
   border: none;
   border-bottom: 1px solid var(--border);
@@ -23,7 +24,6 @@
   font-size: 12px;
   font-weight: 600;
   padding: 10px 16px;
-  cursor: pointer;
   transition: background 0.15s, color 0.15s;
   flex-shrink: 0;
 }
@@ -33,12 +33,17 @@
   background: var(--green-dim);
 }
 
+.citedToggle:focus-visible {
+  outline-offset: -2px;
+}
+
 .citedToggleActive {
   background: var(--green-dim);
   color: var(--green);
   border-bottom-color: var(--green);
 }
 
+/* Tabs */
 .panelHeader {
   display: flex;
   align-items: center;
@@ -54,20 +59,21 @@
   overflow-x: auto;
   scrollbar-width: none;
   display: flex;
+  padding-left: 4px;
 }
 
 .tab {
   display: flex;
   align-items: center;
   gap: 4px;
+  min-height: 42px;
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  padding: 11px 6px;
-  cursor: pointer;
+  padding: 10px 6px 8px;
   transition: color 0.15s, border-color 0.15s;
   white-space: nowrap;
 }
@@ -76,20 +82,25 @@
   color: var(--text);
 }
 
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
 .tab.tabActive {
   color: var(--accent);
+  font-weight: 600;
   border-bottom-color: var(--accent);
 }
 
 .tabCount {
-  min-width: 17px;
-  padding: 0 4px;
-  border-radius: 999px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--pill);
   background: var(--elevated);
   color: var(--text-muted);
   font-family: var(--mono);
-  font-size: 9px;
-  line-height: 17px;
+  font-size: 10px;
+  line-height: 18px;
   text-align: center;
 }
 
@@ -98,6 +109,7 @@
   color: var(--accent);
 }
 
+/* Small toolbar buttons (JSON and citation tabs) */
 .jsonActions {
   display: flex;
   align-items: center;
@@ -105,22 +117,27 @@
   margin-left: auto;
 }
 
+.citeActions {
+  margin-left: 0;
+}
+
 .jsonBtn {
   display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--elevated);
+  min-height: 30px;
+  background: var(--bg);
   border: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   padding: 4px 10px;
-  border-radius: 5px;
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
 
-.jsonBtn:hover {
+.jsonBtn:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--border-light);
 }
@@ -129,10 +146,11 @@
   background: var(--green-dim);
   border-color: var(--green);
   color: var(--green);
+  font-weight: 600;
 }
 
 .jsonBtn.jsonBtnApply:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -141,6 +159,7 @@
   color: var(--bg);
 }
 
+/* Reading tab */
 .writingView {
   flex: 1;
   display: grid;
@@ -151,18 +170,18 @@
   overflow-y: auto;
 }
 
-.writingHeader h2 {
+.writingHeader h2,
+.highlightsViewHeader h2 {
   margin: 0;
   color: var(--text);
   font-size: 15px;
   font-weight: 650;
-  letter-spacing: 0;
 }
 
 .writingHeader p {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .writingField {
@@ -172,37 +191,73 @@
   gap: 6px;
 }
 
-.writingField > span {
+.writingField > span,
+.highlightComment > span,
+.field > span {
   color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Shared text-field look inside the panel */
+.writingField textarea,
+.highlightComment textarea,
+.discussion form textarea,
+.field input,
+.field textarea,
+.field select,
+.metricRow input,
+.linkRow input,
+.linkRow select,
+.notes {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.writingField textarea:focus,
+.highlightComment textarea:focus,
+.discussion form textarea:focus,
+.field input:focus,
+.field textarea:focus,
+.field select:focus,
+.metricRow input:focus,
+.linkRow input:focus,
+.linkRow select:focus,
+.notes:focus,
+.jsonEditor:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.writingField textarea:focus-visible,
+.highlightComment textarea:focus-visible,
+.discussion form textarea:focus-visible,
+.field input:focus-visible,
+.field textarea:focus-visible,
+.field select:focus-visible,
+.metricRow input:focus-visible,
+.linkRow input:focus-visible,
+.linkRow select:focus-visible,
+.notes:focus-visible,
+.jsonEditor:focus-visible {
+  outline: none;
 }
 
 .writingField textarea {
   flex: 1;
-  width: 100%;
   min-height: 150px;
   resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
   padding: 12px;
   font-size: 13px;
   line-height: 1.65;
-  outline: none;
-  transition: border-color 0.15s, background 0.15s;
 }
 
-.writingField textarea::placeholder {
-  color: var(--text-muted);
-}
-
-.writingField textarea:focus {
-  border-color: var(--accent);
-  background: var(--surface);
-}
-
+/* JSON and BibTeX tabs */
 .jsonView {
   flex: 1;
   display: flex;
@@ -216,35 +271,37 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(248, 113, 113, 0.1);
+  background: var(--red-dim);
   border: 1px solid var(--red);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   color: var(--red);
-  font-size: 11px;
+  font-size: 12px;
   padding: 6px 10px;
   flex-shrink: 0;
+  overflow-wrap: anywhere;
 }
 
 .jsonEditor {
   flex: 1;
   background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--teal);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
   font-family: var(--mono);
   font-size: 12px;
   line-height: 1.7;
   padding: 12px;
   resize: none;
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
   overflow-y: auto;
 }
 
-.jsonEditor:focus {
-  border-color: var(--accent);
+.jsonEditor[aria-invalid="true"] {
+  border-color: var(--red);
 }
 
+/* Data tab */
 .scroll {
   flex: 1;
   overflow-y: auto;
@@ -252,10 +309,8 @@
 }
 
 .section {
-  padding: 14px 16px 0;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 0;
-  padding-bottom: 14px;
 }
 
 .section:last-child {
@@ -266,10 +321,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
   margin: 0 0 10px;
 }
@@ -278,44 +333,29 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 8px;
-}
-
-.field > span {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--text-muted);
+  margin-bottom: 10px;
 }
 
 .field > span small {
   font-weight: 400;
-  color: var(--text-subtle);
+  color: var(--text-muted);
   margin-left: 4px;
 }
 
 .field input,
 .field textarea,
 .field select {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  min-height: 34px;
   padding: 7px 10px;
-  color: var(--text);
-  font-size: 12px;
-  outline: none;
-  transition: border-color 0.15s;
+  font-size: 13px;
+  line-height: 1.45;
   resize: vertical;
 }
 
-.field input::placeholder,
-.field textarea::placeholder {
-  color: var(--text-subtle);
-}
-
-.field input:focus,
-.field textarea:focus,
-.field select:focus {
-  border-color: var(--accent);
+/* Grow with the content where supported; falls back to the rows attribute. */
+.field textarea {
+  field-sizing: content;
+  max-height: 240px;
 }
 
 .field select {
@@ -334,15 +374,16 @@
 
 /* Tag input */
 .tagInput {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-sm);
   padding: 6px 8px;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .tagInput:focus-within {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .tags {
@@ -352,13 +393,17 @@
   margin-bottom: 4px;
 }
 
+.tagInput .tags:empty {
+  display: none;
+}
+
 .tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 8px;
-  border-radius: 100px;
+  border-radius: var(--pill);
   background: var(--elevated);
   border: 1px solid var(--border);
   color: var(--text-muted);
@@ -377,290 +422,173 @@
   color: var(--accent);
 }
 
-.tag.tagInactive {
-  opacity: 0.35;
+.tagToggle {
+  min-height: 30px;
+  padding: 4px 12px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.tag button {
+.tag.tagInactive {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
+
+.tag.tagInactive:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tag > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  min-height: 18px;
   background: none;
   border: none;
+  border-radius: 50%;
   color: inherit;
   padding: 0;
-  font-size: 13px;
   line-height: 1;
-  cursor: pointer;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
-.tag button:hover {
+.tag > button:hover {
   opacity: 1;
+  background: var(--bg);
 }
 
 .tagInput input {
   background: none;
   border: none;
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   outline: none;
   width: 100%;
-  padding: 1px 2px;
+  padding: 2px;
 }
 
-.tagInput input::placeholder {
-  color: var(--text-subtle);
+.tagInput input:focus-visible {
+  outline: none;
 }
 
-/* Metrics */
-.metricHeader {
+/* Metrics and links */
+.metricHeader,
+.metricRow {
   display: grid;
-  grid-template-columns: 1fr 0.7fr 1fr 20px;
+  grid-template-columns: 1fr 0.7fr 1fr 28px;
   gap: 6px;
+}
+
+.metricHeader {
   margin-bottom: 4px;
   padding: 0 2px;
 }
 
 .metricCol {
-  font-size: 10px;
-  color: var(--text-subtle);
+  font-size: 11px;
+  color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   font-weight: 600;
 }
 
-.metricRow {
-  display: grid;
-  grid-template-columns: 1fr 0.7fr 1fr 20px;
-  gap: 6px;
-  margin-bottom: 5px;
+.metricRow,
+.linkRow {
+  margin-bottom: 6px;
   align-items: center;
+}
+
+.linkRow {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 28px;
+  gap: 6px;
 }
 
 .metricRow input,
 .linkRow input,
 .linkRow select {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  min-height: 32px;
   padding: 5px 8px;
-  color: var(--text);
-  font-size: 11px;
-  outline: none;
-  width: 100%;
-  transition: border-color 0.15s;
+  font-size: 12px;
   font-family: var(--mono);
 }
 
-.metricRow input:focus,
-.linkRow input:focus,
-.linkRow select:focus {
-  border-color: var(--accent);
+.linkRow select {
+  font-family: var(--font);
 }
 
-.metricName {}
-.metricVal {}
-.metricDataset {}
+.metricName,
+.metricVal,
+.metricDataset {
+  min-width: 0;
+}
 
 .metricDelete {
-  background: none;
-  border: none;
-  color: var(--text-subtle);
-  font-size: 16px;
-  padding: 0;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 24px;
-  width: 20px;
-  border-radius: 4px;
-  transition: color 0.15s;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
 }
 
 .metricDelete:hover {
   color: var(--red);
+  background: var(--red-dim);
+  border-color: var(--red);
 }
 
 .addRowBtn {
-  background: none;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  color: var(--text-muted);
-  font-size: 11px;
-  padding: 5px 10px;
+  min-height: 32px;
   width: 100%;
   margin-top: 4px;
-  transition: border-color 0.15s, color 0.15s;
+  padding: 5px 10px;
+  background: none;
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
 
 .addRowBtn:hover {
   border-color: var(--accent);
   color: var(--accent);
+  background: var(--accent-dim);
 }
 
-/* Links */
-.linkRow {
-  display: grid;
-  grid-template-columns: 0.8fr 1fr 20px;
-  gap: 6px;
-  margin-bottom: 5px;
-  align-items: center;
-}
-
-.linkRow select {
-  appearance: none;
-  padding-right: 8px;
-}
-
-/* Notes */
 .notes {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: 8px 10px;
-  color: var(--text);
-  font-size: 12px;
-  outline: none;
-  width: 100%;
+  font-size: 13px;
   resize: vertical;
-  transition: border-color 0.15s;
   line-height: 1.6;
 }
 
-.notes::placeholder {
-  color: var(--text-subtle);
-}
-
-.notes:focus {
-  border-color: var(--accent);
-}
-
-.highlightsSection {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.highlightsTitle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 9px;
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.highlightsTitle > span {
-  margin-left: auto;
-  min-width: 20px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--accent-dim);
-  color: var(--accent);
-  font-family: var(--mono);
-  font-size: 10px;
-  text-align: center;
-}
-
-.highlightList {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.highlightItem {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto auto;
-  align-items: start;
-  gap: 7px;
-  padding: 7px 6px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--card);
-}
-
-.highlightSwatch {
-  width: 8px;
-  height: 8px;
-  margin-top: 4px;
-  border-radius: 50%;
-  background: #facc15;
-}
-
-.highlightSwatch[data-color="green"] {
-  background: #4ade80;
-}
-
-.highlightSwatch[data-color="blue"] {
-  background: #60a5fa;
-}
-
-.highlightSwatch[data-color="pink"] {
-  background: #f472b6;
-}
-
-.highlightItem p {
-  min-width: 0;
-  margin: 0;
-  color: var(--text);
-  font-size: 11px;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.highlightColorChoices {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding-top: 2px;
-}
-
-.highlightColorChoice {
-  width: 12px;
-  height: 12px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: #facc15;
-  cursor: pointer;
-}
-
-.highlightColorChoice[data-color="green"] { background: #4ade80; }
-.highlightColorChoice[data-color="blue"] { background: #60a5fa; }
-.highlightColorChoice[data-color="pink"] { background: #f472b6; }
-.highlightColorChoice:hover,
-.highlightColorChoiceActive {
-  border-color: var(--text);
-  box-shadow: 0 0 0 1px var(--card);
-}
-
-.highlightRemove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-subtle);
-}
-
-.highlightRemove:hover {
-  border-color: var(--red);
-  color: var(--red);
-  background: rgba(220, 38, 38, 0.08);
-}
-
+/* Highlights tab */
 .highlightsView {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 16px;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--amber);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--amber-dim);
+  color: var(--text);
+  font-size: 12px;
 }
 
 .highlightsViewHeader {
@@ -678,17 +606,10 @@
   gap: 8px;
 }
 
-.highlightsViewHeader h2 {
-  margin: 0;
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 650;
-}
-
 .highlightsViewHeader > div:first-child > span {
   color: var(--text-muted);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -699,14 +620,14 @@
 }
 
 .highlightNavigation button {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--text-muted);
   transition: border-color 0.15s, color 0.15s, background 0.15s;
@@ -723,16 +644,11 @@
   opacity: 0.35;
 }
 
-.highlightList {
-  max-height: none;
-  overflow: visible;
-  gap: 10px;
-}
-
 .highlightItem {
   display: block;
   padding: 12px;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
   background: var(--bg);
 }
 
@@ -752,23 +668,99 @@
   overflow: hidden;
   color: var(--text-muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
+}
+
+.highlightLocation a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.highlightLocation a:hover {
+  color: var(--accent);
 }
 
 .highlightActions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .highlightSwatch {
   display: inline-block;
-  margin-top: 0;
+  width: 10px;
+  height: 10px;
   flex-shrink: 0;
+  border-radius: 50%;
+  background: #facc15;
+}
+
+.highlightColorChoices {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* 24px hit area around a 14px colour dot. */
+.highlightColorChoice {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.highlightColorChoice::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #facc15;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 15%);
+}
+
+.highlightSwatch[data-color="green"],
+.highlightColorChoice[data-color="green"]::before { background: #4ade80; }
+.highlightSwatch[data-color="blue"],
+.highlightColorChoice[data-color="blue"]::before { background: #60a5fa; }
+.highlightSwatch[data-color="pink"],
+.highlightColorChoice[data-color="pink"]::before { background: #f472b6; }
+
+.highlightColorChoice:hover::before {
+  inset: 4px;
+}
+
+.highlightColorChoiceActive {
+  box-shadow: inset 0 0 0 2px var(--text);
+}
+
+.highlightColorChoice:focus-visible {
+  outline-offset: 0;
+}
+
+.highlightRemove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.highlightRemove:hover {
+  border-color: var(--red);
+  color: var(--red);
+  background: var(--red-dim);
 }
 
 .highlightItem blockquote {
@@ -778,19 +770,10 @@
   overflow-y: auto;
   border-left: 2px solid var(--border-light);
   color: var(--text);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.highlightColorChoices {
-  padding-top: 0;
-}
-
-.highlightColorChoice:hover,
-.highlightColorChoiceActive {
-  box-shadow: 0 0 0 1px var(--bg);
 }
 
 .highlightComment {
@@ -799,54 +782,150 @@
   gap: 5px;
 }
 
-.highlightComment > span {
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 650;
-}
-
 .highlightComment textarea {
-  width: 100%;
-  min-height: 150px;
+  min-height: 140px;
   resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--surface);
-  color: var(--text);
   padding: 10px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.55;
-  outline: none;
-  transition: border-color 0.15s, background 0.15s;
-}
-
-.highlightComment textarea:focus {
-  border-color: var(--accent);
-  background: var(--bg);
-}
-
-.highlightComment textarea::placeholder {
-  color: var(--text-subtle);
 }
 
 .highlightsEmpty {
-  padding: 28px 12px;
-  border: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 28px 16px;
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius);
   color: var(--text-muted);
   font-size: 12px;
+  line-height: 1.5;
   text-align: center;
 }
-.discussion { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
-.discussion > header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.discussion h3 { margin:0; font-size:14px; }
-.discussion > header span { color:var(--text-muted); font-size:11px; }
-.discussionMessage { position:relative; margin-top:10px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
-.discussionMessage div { display:flex; justify-content:space-between; gap:8px; font-size:12px; }
-.discussionMessage time { color:var(--text-muted); font-size:10px; }
-.discussionMessage p { margin:6px 0 0; white-space:pre-wrap; font-size:13px; }
-.discussionMessage button { margin-top:6px; border:0; padding:0; background:none; color:var(--red); font-size:11px; cursor:pointer; }
-.discussion form { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
-.discussion form textarea { min-height:64px; resize:vertical; }
-.discussion form button { align-self:flex-end; border:1px solid var(--accent); border-radius:6px; padding:7px 12px; background:var(--accent); color:var(--on-accent); font-weight:600; }
-.discussion form button:disabled { opacity:.5; }
-.discussionError { color:var(--red); font-size:12px; }
+
+.highlightsEmpty strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Discussion thread */
+.discussion {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.discussion > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discussion h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.discussion > header span,
+.discussionEmpty {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.discussionEmpty {
+  margin: 8px 0 0;
+}
+
+.discussionMessage {
+  position: relative;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.discussionMessage div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.discussionMessage time {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.discussionMessage p {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.discussionMessage button {
+  min-height: 28px;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.discussionMessage button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.discussion form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.discussion form textarea {
+  min-height: 64px;
+  resize: vertical;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.discussion form button {
+  align-self: flex-end;
+  min-height: 34px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s;
+}
+
+.discussion form button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.discussionError {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--red);
+  border-radius: var(--radius-sm);
+  background: var(--red-dim);
+  color: var(--red);
+  font-size: 12px;
+}

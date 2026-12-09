@@ -33,9 +33,9 @@ export function BackupPanel() {
     <section className={styles.accountSection}>
       <div><h3>Restaurar um backup</h3><p>Os estudos serão adicionados como novas cópias. Seus dados atuais serão preservados. Importar novamente cria duplicatas. Limite: 100 MB.</p></div>
       <label className={styles.field}><span>Arquivo de backup (.json)</span><input type="file" accept=".json,application/json" disabled={busy} onChange={e => { setFile(e.target.files[0] || null); setMessage(null) }} /></label>
-      <button className={styles.secondaryAction} disabled={busy || !file} onClick={() => run(restore)}>Restaurar como novos estudos</button>
+      <button className={styles.secondaryAction} disabled={busy || !file} onClick={() => run(restore)}>{busy ? 'Restaurando…' : 'Restaurar como novos estudos'}</button>
     </section>
-    {message && <p role="status" className={message.error ? styles.accountError : styles.accountSuccess}>{message.text}</p>}
+    {message && <p role={message.error ? 'alert' : 'status'} className={message.error ? styles.accountError : styles.accountSuccess}>{message.text}</p>}
     {restored && <button className={styles.primaryAction} onClick={() => window.location.reload()}>Abrir biblioteca atualizada</button>}
   </div>
 }

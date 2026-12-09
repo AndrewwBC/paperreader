@@ -70,11 +70,11 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
   }
 
   return (
-    <dialog ref={dialogRef} className={styles.accountDialog} onCancel={onClose} onClick={event => event.target === event.currentTarget && onClose()}>
-      <section className={styles.accountPanel} role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <dialog ref={dialogRef} className={styles.accountDialog} aria-labelledby="account-title" onCancel={onClose} onClick={event => event.target === event.currentTarget && onClose()}>
+      <section className={styles.accountPanel}>
         <header className={styles.accountHeader}>
           <div className={styles.accountIdentity}>
-            <span className={styles.accountAvatar}>{user.name.trim().charAt(0).toUpperCase()}</span>
+            <span className={styles.accountAvatar} aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span>
             <div>
               <h2 id="account-title">{user.name}</h2>
               <span>{user.email}</span>
@@ -91,6 +91,7 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
           <button
             type="button"
             className={tab === 'profile' ? styles.accountTabActive : ''}
+            aria-current={tab === 'profile' ? 'true' : undefined}
             onClick={() => { setTab('profile'); setMessage(null) }}
           >
             Perfil
@@ -98,11 +99,12 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
           <button
             type="button"
             className={tab === 'account' ? styles.accountTabActive : ''}
+            aria-current={tab === 'account' ? 'true' : undefined}
             onClick={() => { setTab('account'); setMessage(null) }}
           >
             Conta
           </button>
-          <button type="button" className={tab === 'backup' ? styles.accountTabActive : ''} onClick={() => { setTab('backup'); setMessage(null) }}>Backup</button>
+          <button type="button" className={tab === 'backup' ? styles.accountTabActive : ''} aria-current={tab === 'backup' ? 'true' : undefined} onClick={() => { setTab('backup'); setMessage(null) }}>Backup</button>
         </nav>
 
         {tab === 'profile' ? (
@@ -145,11 +147,11 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
                 />
               </label>
             </div>
-            {message && <div className={message.type === 'error' ? styles.accountError : styles.accountSuccess} role="status">{message.text}</div>}
+            {message && <div className={message.type === 'error' ? styles.accountError : styles.accountSuccess} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</div>}
             <footer className={styles.accountActions}>
               <button type="button" className={styles.secondaryAction} onClick={onClose}>Cancelar</button>
               <button type="submit" className={styles.primaryAction} disabled={busy}>
-                {busy ? 'Salvando...' : 'Salvar alterações'}
+                {busy ? 'Salvando…' : 'Salvar alterações'}
               </button>
             </footer>
           </form>
@@ -166,7 +168,7 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
             <section className={styles.dangerSection}>
               <div>
                 <h3>Excluir conta</h3>
-                <p>A conta só pode ser excluída depois que todos os estudos forem removidos.</p>
+                <p>A conta só pode ser excluída depois que todos os estudos forem removidos. A exclusão é permanente.</p>
               </div>
               <form onSubmit={deleteAccount}>
                 <label className={styles.field}>
@@ -183,7 +185,7 @@ function AccountPanel({ user, onClose, onUserUpdated, onLogout, onDeleted }) {
                 </label>
                 {message && <div className={styles.accountError} role="alert">{message.text}</div>}
                 <button type="submit" className={styles.deleteAction} disabled={busy}>
-                  {busy ? 'Excluindo...' : 'Excluir conta'}
+                  {busy ? 'Excluindo…' : 'Excluir conta'}
                 </button>
               </form>
             </section>
@@ -279,9 +281,9 @@ export function AuthGate({ children }) {
 
   if (loading) {
     return (
-      <div className={styles.loading}>
+      <div className={styles.loading} role="status">
         <span className={styles.mark}><Icon name="library" size={22} /></span>
-        <span>Carregando biblioteca...</span>
+        <span>Carregando biblioteca…</span>
       </div>
     )
   }
@@ -318,10 +320,11 @@ export function AuthGate({ children }) {
       </header>
 
       {mode === 'verification' ? <EmailVerification token={verificationToken} onBack={() => { window.location.hash = ''; window.location.reload() }} /> : mode === 'recovery' ? <PasswordRecovery token={resetToken} onBack={() => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setResetToken(''); selectMode('login') }} /> : <section className={styles.panel} aria-labelledby="auth-title">
-        <div className={styles.modeSwitch} aria-label="Acesso">
+        <div className={styles.modeSwitch} role="group" aria-label="Acesso">
           <button
             type="button"
             className={mode === 'login' ? styles.modeActive : ''}
+            aria-pressed={mode === 'login'}
             onClick={() => selectMode('login')}
           >
             Entrar
@@ -329,6 +332,7 @@ export function AuthGate({ children }) {
           <button
             type="button"
             className={mode === 'register' ? styles.modeActive : ''}
+            aria-pressed={mode === 'register'}
             onClick={() => selectMode('register')}
           >
             Criar conta
@@ -336,7 +340,6 @@ export function AuthGate({ children }) {
         </div>
 
         <header className={styles.panelHeader}>
-          <span>{mode === 'register' ? 'Nova conta' : 'Acesso'}</span>
           <h1 id="auth-title">{mode === 'register' ? 'Crie sua biblioteca' : 'Entre na sua biblioteca'}</h1>
         </header>
 
@@ -377,13 +380,15 @@ export function AuthGate({ children }) {
               minLength={8}
               maxLength={128}
               required
+              aria-describedby={mode === 'register' ? 'register-password-hint' : undefined}
             />
+            {mode === 'register' && <small id="register-password-hint" className={styles.fieldHint}>Use de 8 a 128 caracteres.</small>}
           </label>
 
           {error && <div className={styles.error} role="alert">{error}</div>}
 
           <button className={styles.submit} type="submit" disabled={busy}>
-            {busy ? 'Aguarde...' : mode === 'register' ? 'Criar conta' : 'Entrar'}
+            {busy ? (mode === 'register' ? 'Criando conta…' : 'Entrando…') : mode === 'register' ? 'Criar conta' : 'Entrar'}
           </button>
           {mode === 'login' && <button className={styles.textAction} type="button" disabled={busy} onClick={() => selectMode('recovery')}>Esqueci minha senha</button>}
         </form>

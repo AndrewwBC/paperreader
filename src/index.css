@@ -3,6 +3,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Backgrounds */
   --bg: #ffffff;
   --surface: #f4f4f5;
@@ -11,25 +12,32 @@
   --border: #d4d4d8;
   --border-light: #a1a1aa;
 
-  /* Accent — azul vivo */
-  --accent: #2563eb;
-  --accent-dim: rgba(37, 99, 235, 0.10);
-  --accent-hover: #1d4ed8;
+  /* Accent — azul vivo (tons 700 para manter AA sobre --card e chips) */
+  --accent: #1d4ed8;
+  --accent-dim: rgba(29, 78, 216, 0.10);
+  --accent-hover: #1e40af;
   --on-accent: #fff;
 
-  /* Teal */
-  --teal: #0891b2;
-  --teal-dim: rgba(8, 145, 178, 0.12);
+  /* Teal — tarefa */
+  --teal: #155e75;
+  --teal-dim: rgba(21, 94, 117, 0.10);
 
   /* Green — "citado" e datasets */
-  --green: #16783b;
-  --green-dim: rgba(22, 163, 74, 0.12);
+  --green: #166534;
+  --green-dim: rgba(22, 101, 52, 0.10);
 
   /* Outros */
-  --amber: #d97706;
-  --red: #dc2626;
+  --amber: #92400e;
+  --amber-dim: rgba(180, 83, 9, 0.10);
+  --red: #b91c1c;
+  --red-dim: rgba(185, 28, 28, 0.08);
   --danger-fill: #dc2626;
   --danger-hover: #b91c1c;
+  --on-danger: #fff;
+
+  /* Bordas de campos de formulário (>= 3:1 sobre --bg/--surface) */
+  --field-border: #8a8a93;
+  --overlay: rgb(9 9 11 / 45%);
 
   /* Texto */
   --text: #09090b;
@@ -41,8 +49,10 @@
   --shadow-lg: 0 8px 40px rgba(0,0,0,0.12);
   --font: 'Inter', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;
+  --pill: 999px;
   --sidebar-width: 280px;
 }
 
@@ -67,9 +77,14 @@
   --green: #a0dfad;
   --green-dim: rgba(160, 223, 173, 0.10);
   --amber: #efcf83;
+  --amber-dim: rgba(239, 207, 131, 0.10);
   --red: #ffb4bc;
+  --red-dim: rgba(255, 180, 188, 0.10);
   --danger-fill: #b3263d;
   --danger-hover: #982037;
+
+  --field-border: #8c8a93;
+  --overlay: rgb(0 0 0 / 55%);
 
   --text: #f5f3f7;
   --text-muted: #d0ccd5;
@@ -125,7 +140,8 @@ input, textarea, select {
 
 button { line-height: 1.4; }
 button:disabled { cursor: not-allowed; opacity: .5; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible,
+[role="button"]:focus-visible, [tabindex]:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 3px;
 }
 button svg { flex-shrink: 0; }

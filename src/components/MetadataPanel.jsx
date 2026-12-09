@@ -24,7 +24,7 @@ function TagInput({ value, onChange, placeholder, colorClass }) {
         {value.map((tag, i) => (
           <span key={i} className={`${styles.tag} ${colorClass ? styles[colorClass] : ''}`}>
             {typeof tag === 'string' ? tag : tag?.name ?? JSON.stringify(tag)}
-            <button onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Remover" title="Remover"><Icon name="close" size={13} /></button>
+            <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Remover ${typeof tag === 'string' ? tag : tag?.name ?? ''}`} title="Remover"><Icon name="close" size={13} /></button>
           </span>
         ))}
       </div>
@@ -34,7 +34,7 @@ function TagInput({ value, onChange, placeholder, colorClass }) {
         onKeyDown={e => {
           if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add() }
         }}
-        placeholder={value.length === 0 ? placeholder : 'Add more...'}
+        placeholder={value.length === 0 ? placeholder : 'Adicionar outro…'}
       />
     </div>
   )
@@ -47,21 +47,24 @@ function MetricRow({ metric, onUpdate, onDelete }) {
         className={styles.metricName}
         value={metric.name}
         onChange={e => onUpdate({ ...metric, name: e.target.value })}
-        placeholder="Metric (e.g. F1)"
+        placeholder="Métrica (ex.: F1)"
+        aria-label="Métrica"
       />
       <input
         className={styles.metricVal}
         value={metric.value}
         onChange={e => onUpdate({ ...metric, value: e.target.value })}
-        placeholder="Value"
+        placeholder="Valor"
+        aria-label="Valor"
       />
       <input
         className={styles.metricDataset}
         value={metric.dataset || ''}
         onChange={e => onUpdate({ ...metric, dataset: e.target.value })}
         placeholder="Dataset"
+        aria-label="Dataset da métrica"
       />
-      <button className={styles.metricDelete} onClick={onDelete} aria-label="Remover" title="Remover"><Icon name="close" size={13} /></button>
+      <button type="button" className={styles.metricDelete} onClick={onDelete} aria-label="Remover métrica" title="Remover métrica"><Icon name="close" size={14} /></button>
     </div>
   )
 }
@@ -72,19 +75,22 @@ function LinkRow({ link, onUpdate, onDelete }) {
       <select
         value={link.type}
         onChange={e => onUpdate({ ...link, type: e.target.value })}
+        aria-label="Tipo de link"
       >
         <option value="arxiv">arXiv</option>
         <option value="github">GitHub</option>
-        <option value="website">Website</option>
-        <option value="huggingface">HuggingFace</option>
-        <option value="other">Other</option>
+        <option value="website">Site</option>
+        <option value="huggingface">Hugging Face</option>
+        <option value="other">Outro</option>
       </select>
       <input
         value={link.url}
         onChange={e => onUpdate({ ...link, url: e.target.value })}
-        placeholder="URL"
+        placeholder="https://…"
+        aria-label="URL"
+        type="url"
       />
-      <button className={styles.metricDelete} onClick={onDelete} aria-label="Remover" title="Remover"><Icon name="close" size={13} /></button>
+      <button type="button" className={styles.metricDelete} onClick={onDelete} aria-label="Remover link" title="Remover link"><Icon name="close" size={14} /></button>
     </div>
   )
 }
@@ -125,6 +131,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
   const [jsonText, setJsonText] = useState(() => JSON.stringify(meta, null, 2))
   const [jsonError, setJsonError] = useState(null)
   const [highlightIndex, setHighlightIndex] = useState(0)
+  const [copied, setCopied] = useState(null)
   const linkedHighlightIndex = highlights.findIndex(item => String(item.id) === selectedAnnotationId)
   const activeHighlightIndex = linkedHighlightIndex >= 0 ? linkedHighlightIndex : Math.min(highlightIndex, Math.max(0, highlights.length - 1))
   const activeHighlight = highlights[activeHighlightIndex]
@@ -181,6 +188,12 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
   function copyJson() {
     navigator.clipboard.writeText(JSON.stringify(meta, null, 2))
+    flashCopied('json')
+  }
+
+  function flashCopied(kind) {
+    setCopied(kind)
+    setTimeout(() => setCopied(current => current === kind ? null : current), 1600)
   }
 
   function addMetric() {
@@ -230,17 +243,19 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
       <button
         className={`${styles.citedToggle} ${meta.cited ? styles.citedToggleActive : ''}`}
         onClick={() => set('cited', !meta.cited)}
+        aria-pressed={meta.cited}
       >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill={meta.cited ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={meta.cited ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="20 6 9 17 4 12"/>
         </svg>
-        {meta.cited ? 'Citado' : 'Marcar como citado'}
+        {meta.cited ? 'Citado no trabalho' : 'Marcar como citado'}
       </button>
 
       <div className={styles.panelHeader}>
-        <div className={styles.tabs}>
+        <div className={styles.tabs} role="navigation" aria-label="Seções do painel">
           <button
             className={[styles.tab, tab === "reading" ? styles.tabActive : ""].join(" ")}
+            aria-current={tab === "reading" ? "page" : undefined}
             onClick={() => setTab("reading")}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -250,6 +265,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
           </button>
           <button
             className={[styles.tab, tab === "highlights" ? styles.tabActive : ""].join(" ")}
+            aria-current={tab === "highlights" ? "page" : undefined}
             onClick={openHighlights}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -260,6 +276,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
           </button>
           <button
             className={[styles.tab, tab === "form" ? styles.tabActive : ""].join(" ")}
+            aria-current={tab === "form" ? "page" : undefined}
             onClick={() => setTab("form")}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -270,6 +287,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
           </button>
           <button
             className={[styles.tab, tab === "json" ? styles.tabActive : ""].join(" ")}
+            aria-current={tab === "json" ? "page" : undefined}
             onClick={openJson}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -279,6 +297,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
           </button>
           <button
             className={[styles.tab, tab === "cite" ? styles.tabActive : ""].join(" ")}
+            aria-current={tab === "cite" ? "page" : undefined}
             onClick={() => setTab("cite")}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -290,12 +309,12 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
         </div>
         {tab === "json" && (
           <div className={styles.jsonActions}>
-            <button className={styles.jsonBtn} onClick={copyJson} title="Copiar JSON">Copiar</button>
+            <button className={styles.jsonBtn} onClick={copyJson} title="Copiar JSON" aria-live="polite">{copied === 'json' ? 'Copiado' : 'Copiar'}</button>
             <button
               className={[styles.jsonBtn, styles.jsonBtnApply].join(" ")}
               onClick={applyJson}
               disabled={!!jsonError}
-              title="Aplicar alterações"
+              title={jsonError ? 'Corrija o JSON para aplicar' : 'Aplicar alterações'}
             >
               Aplicar
             </button>
@@ -314,7 +333,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             <textarea
               value={meta.summary || ""}
               onChange={event => set("summary", event.target.value)}
-              placeholder="Síntese do problema, método e resultados..."
+              placeholder="Síntese do problema, método e resultados…"
             />
           </label>
           <label className={styles.writingField}>
@@ -322,7 +341,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             <textarea
               value={meta.insights || ""}
               onChange={event => set("insights", event.target.value)}
-              placeholder="Conexões, hipóteses, limitações e ideias para testar..."
+              placeholder="Conexões, hipóteses, limitações e ideias para testar…"
             />
           </label>
         </div>
@@ -330,7 +349,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
       {tab === "highlights" && (
         <div className={styles.highlightsView}>
-          {selectedAnnotationId && linkedHighlightIndex < 0 && <p role="status">A anotação deste link foi removida ou não está disponível.</p>}
+          {selectedAnnotationId && linkedHighlightIndex < 0 && <p role="status" className={styles.notice}>A anotação deste link foi removida ou não está disponível.</p>}
           <header className={styles.highlightsViewHeader}>
             <div>
               <h2>Trechos marcados</h2>
@@ -371,12 +390,11 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                     href={navigationHref({ studyId: paper.studyId, paperId: paper.id, annotationId: activeHighlight.id, tab: 'highlights' })}
                     onClick={event => followLink(event, () => onSelectHighlight?.(activeHighlight))}
                     title="Link permanente deste trecho"
-                    style={{ color: 'inherit' }}
                   >Trecho {String(activeHighlightIndex + 1).padStart(2, '0')}</a>
                   {activeHighlight.rects?.[0]?.page ? ` · Página ${activeHighlight.rects[0].page}` : ''}
                 </span>
                 <div className={styles.highlightActions}>
-                  <div className={styles.highlightColorChoices} aria-label="Cor do trecho marcado">
+                  <div className={styles.highlightColorChoices} role="group" aria-label="Cor do trecho marcado">
                     {HIGHLIGHT_COLORS.map(color => (
                       <button
                         key={color}
@@ -384,6 +402,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                         className={`${styles.highlightColorChoice} ${activeHighlight.color === color || (!activeHighlight.color && color === "yellow") ? styles.highlightColorChoiceActive : ""}`}
                         data-color={color}
                         onClick={() => updateHighlight(activeHighlight.id, { color })}
+                        aria-pressed={activeHighlight.color === color || (!activeHighlight.color && color === "yellow")}
                         title={HIGHLIGHT_LABELS[color]}
                         aria-label={`Alterar cor para ${HIGHLIGHT_LABELS[color]}`}
                       />
@@ -395,9 +414,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                     title="Remover trecho marcado"
                     aria-label="Remover trecho marcado"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
+                    <Icon name="trash" size={14} />
                   </button>
                 </div>
               </div>
@@ -407,27 +424,30 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
                 <textarea
                   value={activeHighlight.comment || ''}
                   onChange={event => updateHighlight(activeHighlight.id, { comment: event.target.value })}
-                  placeholder="Escreva sua análise deste trecho..."
+                  placeholder="Escreva sua análise deste trecho…"
                 />
               </label>
               <section className={styles.discussion} aria-label="Discussão da anotação">
                 <header><h3>Discussão</h3><span>{discussions.length} {discussions.length === 1 ? 'mensagem' : 'mensagens'}</span></header>
                 {discussionError && <p className={styles.discussionError} role="alert">{discussionError}</p>}
-                {discussions.map(item => <article key={item.id} className={styles.discussionMessage}><div><strong>{item.user.name || item.user.email}</strong><time>{new Date(item.createdAt).toLocaleString('pt-BR')}</time></div><p>{item.body}</p>{item.canDelete && <button type="button" onClick={() => removeDiscussion(item.id)}>Excluir</button>}</article>)}
-                <form onSubmit={addDiscussion}><textarea value={discussionBody} onChange={event => setDiscussionBody(event.target.value)} maxLength={5000} placeholder="Inicie uma discussão sobre este trecho…" disabled={discussionBusy} /><button type="submit" disabled={discussionBusy || !discussionBody.trim()}>{discussionBusy ? 'Publicando…' : 'Comentar'}</button></form>
+                {discussions.length === 0 && !discussionError && <p className={styles.discussionEmpty}>Nenhuma mensagem ainda.</p>}
+                {discussions.map(item => <article key={item.id} className={styles.discussionMessage}><div><strong>{item.user.name || item.user.email}</strong><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString('pt-BR')}</time></div><p>{item.body}</p>{item.canDelete && <button type="button" onClick={() => removeDiscussion(item.id)}>Excluir mensagem</button>}</article>)}
+                <form onSubmit={addDiscussion}><textarea aria-label="Nova mensagem na discussão" value={discussionBody} onChange={event => setDiscussionBody(event.target.value)} maxLength={5000} placeholder="Inicie uma discussão sobre este trecho…" disabled={discussionBusy} /><button type="submit" disabled={discussionBusy || !discussionBody.trim()}>{discussionBusy ? 'Publicando…' : 'Comentar'}</button></form>
               </section>
             </article>
           ) : (
-            <div className={styles.highlightsEmpty}>Nenhum trecho marcado</div>
+            <div className={styles.highlightsEmpty}><strong>Nenhum trecho marcado</strong><span>Selecione um texto no PDF para marcá-lo e comentar aqui.</span></div>
           )}
         </div>
       )}
 
       {tab === "json" && (
         <div className={styles.jsonView}>
-          {jsonError && <div className={styles.jsonError}>{jsonError}</div>}
+          {jsonError && <div className={styles.jsonError} role="alert">JSON inválido: {jsonError}</div>}
           <textarea
             className={styles.jsonEditor}
+            aria-label="Metadados em JSON"
+            aria-invalid={Boolean(jsonError)}
             value={jsonText}
             onChange={event => handleJsonChange(event.target.value)}
             spellCheck={false}
@@ -437,19 +457,21 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
       {tab === "cite" && (
         <div className={styles.jsonView}>
-          <div className={styles.jsonActions} style={{ marginLeft: 0 }}>
+          <div className={`${styles.jsonActions} ${styles.citeActions}`}>
             <button
               className={styles.jsonBtn}
-              onClick={() => navigator.clipboard.writeText(meta.bibtex || generateBibtex(meta, paper.fileName))}
+              onClick={() => { navigator.clipboard.writeText(meta.bibtex || generateBibtex(meta, paper.fileName)); flashCopied('bibtex') }}
+              aria-live="polite"
             >
-              Copiar BibTeX
+              {copied === 'bibtex' ? 'BibTeX copiado' : 'Copiar BibTeX'}
             </button>
             {meta.bibtex && (
-              <button className={styles.jsonBtn} onClick={() => set("bibtex", "")}>Restaurar</button>
+              <button className={styles.jsonBtn} onClick={() => set("bibtex", "")} title="Descartar edições e gerar o BibTeX a partir dos metadados">Restaurar gerado</button>
             )}
           </div>
           <textarea
             className={styles.jsonEditor}
+            aria-label="BibTeX"
             value={meta.bibtex || generateBibtex(meta, paper.fileName)}
             onChange={event => set("bibtex", event.target.value)}
             spellCheck={false}
@@ -461,34 +483,34 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
             </svg>
-            Identification
+            Identificação
           </h3>
 
           <label className={styles.field}>
-            <span>Title</span>
+            <span>Título</span>
             <textarea
               rows={2}
               value={meta.title}
               onChange={e => set('title', e.target.value)}
-              placeholder="Full paper title..."
+              placeholder="Título completo do paper…"
             />
           </label>
 
           <label className={styles.field}>
-            <span>Authors</span>
+            <span>Autores</span>
             <input
               value={meta.authors}
               onChange={e => set('authors', e.target.value)}
-              placeholder="Author A, Author B, ..."
+              placeholder="Autor A, Autor B, …"
             />
           </label>
 
           <div className={styles.row}>
             <label className={styles.field}>
-              <span>Year</span>
+              <span>Ano</span>
               <input
                 type="number"
                 value={meta.year}
@@ -499,11 +521,11 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
               />
             </label>
             <label className={styles.field}>
-              <span>Venue</span>
+              <span>Evento / periódico</span>
               <input
                 value={meta.venue}
                 onChange={e => set('venue', e.target.value)}
-                placeholder="BRACIS, ACL, EMNLP..."
+                placeholder="BRACIS, ACL, EMNLP…"
               />
             </label>
           </div>
@@ -511,53 +533,53 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
             </svg>
-            Research
+            Pesquisa
           </h3>
 
           <label className={styles.field}>
-            <span>Task</span>
+            <span>Tarefa</span>
             <select value={meta.task} onChange={e => set('task', e.target.value)}>
-              {TASKS.map(t => <option key={t} value={t}>{t || '— select —'}</option>)}
+              {TASKS.map(t => <option key={t} value={t}>{t || '— selecione —'}</option>)}
             </select>
           </label>
 
           <label className={styles.field}>
-            <span>Problem / Research Question</span>
+            <span>Problema / questão de pesquisa</span>
             <textarea
               rows={3}
               value={meta.problem}
               onChange={e => set('problem', e.target.value)}
-              placeholder="What problem does this paper address?..."
+              placeholder="Que problema este paper aborda?"
             />
           </label>
 
           <label className={styles.field}>
-            <span>Model / Method</span>
+            <span>Modelo / método</span>
             <input
               value={meta.model}
               onChange={e => set('model', e.target.value)}
-              placeholder="BERTimbau, GPT-4, LSTM..."
+              placeholder="BERTimbau, GPT-4, LSTM…"
             />
           </label>
         </section>
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
               <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
             </svg>
             Datasets
           </h3>
           <label className={styles.field}>
-            <span>Used Datasets <small>(Enter to add)</small></span>
+            <span>Datasets usados <small>(Enter ou vírgula para adicionar)</small></span>
             <TagInput
               value={meta.datasets}
               onChange={val => set('datasets', val)}
-              placeholder="e.g. HAREM, MilkCow..."
+              placeholder="Ex.: HAREM, MilkCow…"
               colorClass="tagGreen"
             />
           </label>
@@ -565,16 +587,16 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
             </svg>
-            Results
+            Resultados
           </h3>
-          <div className={styles.metricHeader}>
-            <span className={styles.metricCol}>Metric</span>
-            <span className={styles.metricCol}>Value</span>
+          {meta.metrics.length > 0 && <div className={styles.metricHeader} aria-hidden="true">
+            <span className={styles.metricCol}>Métrica</span>
+            <span className={styles.metricCol}>Valor</span>
             <span className={styles.metricCol}>Dataset</span>
-          </div>
+          </div>}
           {meta.metrics.map(m => (
             <MetricRow
               key={m.id}
@@ -584,30 +606,32 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             />
           ))}
           <button className={styles.addRowBtn} onClick={addMetric}>
-            + Add metric
+            + Adicionar métrica
           </button>
         </section>
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
               <line x1="7" y1="7" x2="7.01" y2="7"/>
             </svg>
             Tags
           </h3>
-          <div className={styles.tags}>
+          <div className={styles.tags} role="group" aria-label="Tags">
             {['ABSA', 'SSA', 'DA'].map(tag => {
               const active = meta.tags.includes(tag)
               return (
-                <span
+                <button
+                  type="button"
                   key={tag}
-                  className={`${styles.tag} ${styles.tagPurple} ${active ? '' : styles.tagInactive}`}
-                  style={{ cursor: 'pointer' }}
+                  className={`${styles.tag} ${styles.tagToggle} ${active ? styles.tagPurple : styles.tagInactive}`}
+                  aria-pressed={active}
                   onClick={() => set('tags', active ? meta.tags.filter(t => t !== tag) : [...meta.tags, tag])}
                 >
+                  {active && <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>}
                   {tag}
-                </span>
+                </button>
               )
             })}
           </div>
@@ -615,7 +639,7 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
               <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
             </svg>
@@ -630,22 +654,23 @@ export function MetadataPanel({ paper, onUpdate, onSelectHighlight, activeTab = 
             />
           ))}
           <button className={styles.addRowBtn} onClick={addLink}>
-            + Add link
+            + Adicionar link
           </button>
         </section>
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
-            Notes
+            Notas
           </h3>
           <textarea
             rows={5}
             value={meta.notes}
             onChange={e => set('notes', e.target.value)}
-            placeholder="Observations, limitations, ideas..."
+            placeholder="Observações, limitações, ideias…"
+            aria-label="Notas"
             className={styles.notes}
           />
         </section>

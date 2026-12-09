@@ -41,12 +41,13 @@ export function DropZone({ onFiles }) {
       className={`${styles.zone} ${dragging ? styles.dragging : ""}`}
       role="button"
       tabIndex={0}
+      aria-describedby="dropzone-hint"
       onDragOver={e => { e.preventDefault(); setDragging(true) }}
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
       onClick={openPicker}
       onKeyDown={e => {
-        if (e.key === "Enter" || e.key === " ") openPicker()
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPicker() }
       }}
     >
       <input
@@ -67,13 +68,14 @@ export function DropZone({ onFiles }) {
       </div>
       <p className={styles.title}>Arraste seus PDFs aqui</p>
       <p className={styles.sub}>ou clique para selecionar vários arquivos</p>
+      <p className={styles.hint} id="dropzone-hint">Somente PDF, até 20 MB por arquivo</p>
       {rejected > 0 && (
-        <p className={styles.rejected}>
+        <p className={styles.rejected} role="alert">
           {rejected} arquivo{rejected !== 1 ? "s" : ""} ignorado{rejected !== 1 ? "s" : ""}: apenas PDFs são aceitos.
         </p>
       )}
       {tooLarge.length > 0 && (
-        <p className={styles.rejected}>
+        <p className={styles.rejected} role="alert">
           {tooLarge.length} arquivo{tooLarge.length !== 1 ? "s" : ""} ignorado{tooLarge.length !== 1 ? "s" : ""} por exceder 20 MB:{" "}
           {tooLarge.join(", ")}
         </p>
