@@ -33,8 +33,34 @@ function GithubIcon() {
   )
 }
 
-export function PaperCard({ paper, onClick, onToggleCited, onEdit, onDelete, readOnly = false }) {
+const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink']
+
+function HighlightBadge({ paper, highlights, onOpen }) {
+  const count = highlights.length
+  const colors = HIGHLIGHT_COLORS.filter(color => highlights.some(h => (h.color || 'yellow') === color))
+  const label = `${count} ${count === 1 ? 'trecho marcado' : 'trechos marcados'}: abrir trechos`
+  return (
+    <a
+      className={styles.highlightBadge}
+      href={navigationHref({ studyId: paper.studyId, paperId: paper.id, tab: 'highlights' })}
+      onClick={event => { event.stopPropagation(); followLink(event, onOpen) }}
+      title={label}
+      aria-label={label}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-7.5 7.5L4.5 9.5 12 2z"/>
+      </svg>
+      <span>{count} {count === 1 ? 'trecho' : 'trechos'}</span>
+      <span className={styles.highlightDots} aria-hidden="true">
+        {colors.map(color => <span key={color} className={styles.highlightDot} data-color={color} />)}
+      </span>
+    </a>
+  )
+}
+
+export function PaperCard({ paper, onClick, onOpenHighlights, onToggleCited, onEdit, onDelete, readOnly = false }) {
   const { meta, fileName, addedAt } = paper
+  const highlights = Array.isArray(meta.highlights) ? meta.highlights : []
   const title = (meta.title || fileName).split(/\s+/).filter(Boolean).slice(0, 5).join(" ")
   const date = new Date(addedAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
 
@@ -65,6 +91,9 @@ export function PaperCard({ paper, onClick, onToggleCited, onEdit, onDelete, rea
             <polyline points="10 9 9 9 8 9"/>
           </svg>
         </div>
+        {highlights.length > 0 && (
+          <HighlightBadge paper={paper} highlights={highlights} onOpen={onOpenHighlights ?? onClick} />
+        )}
         <div className={styles.headerMeta}>
           {meta.venue && <span className={styles.venue}>{meta.venue}</span>}
           {meta.year && <span className={styles.year}>{meta.year}</span>}

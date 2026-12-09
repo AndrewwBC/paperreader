@@ -172,14 +172,14 @@ export default function App({ user, onOpenAccount }) {
     setDeleteTarget(null)
   }
 
-  function handleSelect(id) {
+  function handleSelect(id, tab) {
     const paper = papers.find(item => item.id === id)
     if (!paper) return
 
     if (studies.find(study => study.id === paper.studyId)?.canEdit) updateMeta(id, { lastOpenedAt: new Date().toISOString() })
     setShowSidebar(false)
     setShowPanel(true)
-    navigate({ studyId: paper.studyId, paperId: id })
+    navigate({ studyId: paper.studyId, paperId: id, tab })
   }
 
   function handleUpdateMeta(updates) {
@@ -467,6 +467,7 @@ export default function App({ user, onOpenAccount }) {
                         paper={p}
                         readOnly={!canEdit}
                         onClick={() => handleSelect(p.id)}
+                        onOpenHighlights={() => handleSelect(p.id, 'highlights')}
                         onToggleCited={() => updateMeta(p.id, { cited: !p.meta.cited })}
                         onEdit={() => handleSelect(p.id)}
                         onDelete={() => requestDeletePaper(p.id)}
