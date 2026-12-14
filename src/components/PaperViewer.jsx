@@ -86,6 +86,13 @@ function linkBoxes(annotation, base) {
     }
   }).filter(box => box.width > 0 && box.height > 0)
 }
+
+// "Artigo.pdf" -> "Artigo (anotado).pdf"
+function annotatedFileName(name) {
+  const stem = String(name || "paper").replace(/\.pdf$/i, "")
+  return `${stem} (anotado).pdf`
+}
+
 const HIGHLIGHT_COLORS = ["yellow", "green", "blue", "pink"]
 const HIGHLIGHT_LABELS = { yellow: "Amarelo", green: "Verde", blue: "Azul", pink: "Rosa" }
 
@@ -117,6 +124,8 @@ export function PaperViewer({
   const [loadError, setLoadError] = useState(null)
   const [selectionCandidate, setSelectionCandidate] = useState(null)
   const [highlightColor, setHighlightColor] = useState("yellow")
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState(null)
 
   useEffect(() => {
     highlightsRef.current = highlights
@@ -747,6 +756,37 @@ export function PaperViewer({
     requestAnimationFrame(renderHighlightOverlays)
   }
 
+  // Builds a copy of the PDF with the highlights written in as real annotations.
+  async function downloadAnnotated() {
+    if (exporting) return
+    setExporting(true)
+    setExportError(null)
+    try {
+      const loadBytes = pdfRef.current
+        ? pdfRef.current.getData()
+        : fetch(downloadUrl).then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`)
+          return response.arrayBuffer()
+        })
+      const [{ annotatePdf }, bytes] = await Promise.all([import("../utils/annotatePdf"), loadBytes])
+      const { bytes: annotated } = await annotatePdf(bytes, highlightsRef.current)
+      const url = URL.createObjectURL(new Blob([annotated], { type: "application/pdf" }))
+      const link = document.createElement("a")
+      link.href = url
+      link.download = annotatedFileName(fileName)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) {
+      setExportError(error?.name === "ProtectedPdfError"
+        ? "Este PDF é protegido e não aceita marcações. Baixe o original."
+        : "Não foi possível gerar o PDF com marcações.")
+    } finally {
+      setExporting(false)
+    }
+  }
+
   // Buttons move to the next multiple of STEP, even after a free pinch zoom.
   function zoom(direction) {
     zoomTo(current => direction > 0
@@ -795,7 +835,27 @@ export function PaperViewer({
           </button>
         </div>
 
-        <a href={downloadUrl} download={fileName} className={styles.downloadBtn} title="Baixar PDF">
+        {exportError && <span className={styles.exportError} role="alert">{exportError}</span>}
+
+        {highlights.length > 0 && (
+          <button
+            type="button"
+            className={styles.backBtn}
+            onClick={downloadAnnotated}
+            disabled={exporting}
+            aria-busy={exporting}
+            title="Baixar o PDF com as marcações e comentários"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            {exporting ? "Gerando…" : "PDF anotado"}
+          </button>
+        )}
+
+        <a href={downloadUrl} download={fileName} className={styles.downloadBtn} title="Baixar PDF original" aria-label="Baixar PDF original">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/>

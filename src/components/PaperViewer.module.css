@@ -440,6 +440,21 @@
   background: var(--elevated);
 }
 
+.backBtn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.exportError {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--danger-fill);
+  font-size: 11px;
+}
+
 .backBtn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
