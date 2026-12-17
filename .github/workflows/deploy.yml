@@ -83,10 +83,10 @@ jobs:
         working-directory: /opt/paperreader
         run: |
           sudo systemctl restart paperreader
-          # The app takes a few seconds to start listening.
-          for attempt in $(seq 1 15); do
+          # The app can take a few minutes to start listening on the small VM.
+          for attempt in $(seq 1 90); do
             if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:3001/"; then echo "Server responds"; break; fi
-            if [ "$attempt" -eq 15 ]; then systemctl status paperreader --no-pager; exit 1; fi
+            if [ "$attempt" -eq 90 ]; then systemctl status paperreader --no-pager; exit 1; fi
             sleep 2
           done
           rm -rf dist.old

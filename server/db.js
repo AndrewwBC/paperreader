@@ -176,11 +176,17 @@ function shortenedPaperName(metaText, currentName) {
   }
 }
 
-const namedPapers = db.prepare("SELECT id, file_name, meta FROM papers").all()
-const updatePaperName = db.prepare("UPDATE papers SET file_name = ? WHERE id = ?")
-for (const paper of namedPapers) {
-  const fileName = shortenedPaperName(paper.meta, paper.file_name)
-  if (fileName !== paper.file_name) updatePaperName.run(fileName, paper.id)
+// One-time rename of legacy papers to their shortened title. Runs only once:
+// reading meta walks past each pdf_data blob, so it reads every PDF in the
+// database, and re-running it would also undo names users set themselves.
+if (db.prepare('PRAGMA user_version').get().user_version < 1) {
+  const namedPapers = db.prepare("SELECT id, file_name, meta FROM papers").all()
+  const updatePaperName = db.prepare("UPDATE papers SET file_name = ? WHERE id = ?")
+  for (const paper of namedPapers) {
+    const fileName = shortenedPaperName(paper.meta, paper.file_name)
+    if (fileName !== paper.file_name) updatePaperName.run(fileName, paper.id)
+  }
+  db.exec('PRAGMA user_version = 1')
 }
 
 export default db
